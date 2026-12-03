@@ -7,6 +7,11 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+### Changed
+
+- **Pages:** the project site uses the current shared theme (0.22.0).
+
+
 ## [0.13.0] - 2026-11-27
 
 ### Changed
