@@ -11,12 +11,12 @@
   "dependencies": {
     "@casoon/pages-theme": "^0.23.2",
     "@casoon/runemark": "link:../packages/runemark",
-    "astro": "^7.4.7"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@emnapi/runtime": "^1.11.3",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "^6.0.3"
   },
   "pnpm": {
