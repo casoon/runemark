@@ -1,0 +1,18 @@
+# Table, KeyValues and rule: a detail view and a listing.
+# Rebuild with demo/record.sh.
+version: 1
+
+terminal:
+  title: table
+  cols: 64
+  rows: 12
+  theme: catppuccin-mocha
+  prompt: "{green}${/} "
+
+defaults:
+  speed: 55
+
+steps:
+  - wait: 600
+  - exec: cargo run -q --features select --example gallery -- table
+    idle: 4000

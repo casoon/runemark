@@ -7,6 +7,12 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+### Added
+
+- **Docs:** the README compares runemark with neighbouring crates, shows the same output in a
+  terminal and in a pipe, and has a component gallery (`examples/gallery.rs`, recorded with
+  `demo/record.sh`). A social preview image is in `assets/`.
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.23.2).

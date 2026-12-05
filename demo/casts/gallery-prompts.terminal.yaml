@@ -1,0 +1,23 @@
+# Menu and Confirm, as the real programs draw them. They wait for a key, so the
+# recording ends them after a moment (GALLERY_EXIT_MS), which is why it shows no input.
+# Rebuild with demo/record.sh.
+version: 1
+
+terminal:
+  title: menu and confirm
+  cols: 64
+  rows: 17
+  theme: catppuccin-mocha
+  prompt: "{green}${/} "
+
+defaults:
+  speed: 55
+
+steps:
+  - wait: 600
+  - exec: cargo run -q --features select --example gallery -- menu
+    env: { GALLERY_EXIT_MS: '1800' }
+    idle: 2500
+  - exec: cargo run -q --features select --example gallery -- confirm
+    env: { GALLERY_EXIT_MS: '1800' }
+    idle: 2500

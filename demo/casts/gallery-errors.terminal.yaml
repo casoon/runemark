@@ -1,0 +1,18 @@
+# ErrorBlock and DiffBlock: what went wrong, and what was written.
+# Rebuild with demo/record.sh.
+version: 1
+
+terminal:
+  title: errors and changes
+  cols: 64
+  rows: 16
+  theme: catppuccin-mocha
+  prompt: "{green}${/} "
+
+defaults:
+  speed: 55
+
+steps:
+  - wait: 600
+  - exec: cargo run -q --features select --example gallery -- errors
+    idle: 4000

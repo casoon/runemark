@@ -47,6 +47,28 @@ runemark is the shared presentation layer for those concerns:
 - Small core dependency footprint; `indicatif` and `libc` are optional, behind
   the `progress` and `select` features.
 
+## Why runemark?
+
+Rust and Node.js have good libraries for styling, progress bars, tables and
+prompts. runemark does not replace them; it sits one level above and fixes the
+decisions they leave open — which symbol means "failed", what a table looks like
+in a pipe, what a CI log contains — so every tool in a family answers them the
+same way.
+
+| Library | What it is | How runemark relates |
+| --- | --- | --- |
+| [`console`](https://crates.io/crates/console), [`owo-colors`](https://crates.io/crates/owo-colors) | Low-level styling and colour primitives | runemark is the semantic layer on top: tones and verdicts instead of colour codes, with one colour policy |
+| [`indicatif`](https://crates.io/crates/indicatif) | Progress bars and spinners | Progress only. runemark uses it as an optional backend (`progress` feature) and adds a line-oriented fallback for pipes and CI |
+| [`comfy-table`](https://crates.io/crates/comfy-table), [`tabled`](https://crates.io/crates/tabled) | General table engines with many styles | runemark's `Table` is small on purpose: aligned columns that share the symbol and colour policy of the rest of the output |
+| [`inquire`](https://crates.io/crates/inquire), [`cliclack`](https://crates.io/crates/cliclack) | Interactive prompt toolkits | runemark is mainly deterministic report, pipe and CI output; it adds only a lightweight menu and confirmation, which refuse to guess without a terminal |
+| [`miette`](https://crates.io/crates/miette) | Compiler-style diagnostics with source snippets | runemark's `ErrorBlock` is a compact "what, why, what to run next" block, and `Report` a grouped summary — no source spans |
+
+What none of them is: one presentation layer shared by several CLIs, in Rust
+**and** Node.js. runemark's output is deterministic — the same input renders the
+same text — with a single decision for colour (`NO_COLOR`, `TERM=dumb`, TTY
+detection), symbols (Unicode or ASCII) and hyperlinks. A pipe or a CI log gets
+plain, symbol-safe text, and golden tests pin the result for both languages.
+
 ## Install
 
 Add the core presentation layer to a Rust project:
@@ -93,6 +115,58 @@ use runemark::{ColorMode, Console, SymbolTheme};
 let console = Console::stdout(ColorMode::Auto)
     .with_theme(SymbolTheme::Ascii)
     .with_hyperlinks(false);
+```
+
+### Terminal vs. pipe
+
+The same report and error block, rendered for an interactive terminal and for a
+pipe, a CI log or `NO_COLOR=1`. Colour is not the only carrier of meaning: the
+verdict symbol survives, as ASCII.
+
+Interactive terminal (colour on, Unicode symbols — `✖` and the failed count in
+bold red, `✔` and the passed count in bold green):
+
+```text
+✖ Test run
+
+  ✔ Passed: 41   ✖ Failed: 2   Time: 1.2s
+
+✖ Required toolchain is unavailable
+  The configured version is not installed.
+
+  Remedy: Install the required toolchain:
+
+  $ toolchain install stable
+```
+
+Pipe, CI or `NO_COLOR` (no escape sequences, ASCII symbols):
+
+```text
+[FAIL] Test run
+
+  [OK] Passed: 41   [FAIL] Failed: 2   Time: 1.2s
+
+[FAIL] Required toolchain is unavailable
+  The configured version is not installed.
+
+  Remedy: Install the required toolchain:
+
+  $ toolchain install stable
+```
+
+Both come from one piece of code; only the console differs:
+
+```rust
+use runemark::{ColorMode, Console, Metric, Report, Verdict};
+
+let report = Report::new("Test run", Verdict::Failed)
+    .add_metric(Metric::new("Passed", "41").with_verdict(Verdict::Passed))
+    .add_metric(Metric::new("Failed", "2").with_verdict(Verdict::Failed))
+    .add_metric(Metric::new("Time", "1.2s"));
+
+// `ColorMode::Auto` makes this decision itself; `Never` pins it, as a golden test does.
+let plain = report.render(Console::new(ColorMode::Never, false));
+assert!(plain.starts_with("[FAIL] Test run\n\n  [OK] Passed: 41   [FAIL] Failed: 2"));
 ```
 
 ## Reports
@@ -244,6 +318,33 @@ pipe has no height or width to run out of.
 instead, as long as the whole menu still fits the terminal's height; a taller
 menu keeps shortening and scrolling.
 
+## Gallery
+
+Each recording is the real output of [`examples/gallery.rs`](examples/gallery.rs),
+rendered with [castwright](https://github.com/casoon/castwright) (`demo/record.sh`).
+They are animated SVGs without script and honour `prefers-reduced-motion`.
+
+**Table, key-value header and rule** — a detail view and a listing, aligned by
+display width ([guide](https://casoon.github.io/runemark/docs/guides/tables-and-details/)).
+
+<p align="center">
+  <img src="assets/gallery-table.svg" alt="A terminal running the gallery example: a key-value header with project, branch and state, a horizontal rule, and a table of mail counts per folder with a locked badge on the archive row." width="562">
+</p>
+
+**Error block and file changes** — what went wrong and what to run next, then what a
+generator wrote ([guide](https://casoon.github.io/runemark/docs/guides/errors-and-diffs/)).
+
+<p align="center">
+  <img src="assets/gallery-errors.svg" alt="A terminal showing an error block about an unavailable toolchain with an explanation, a remedy and a command to run, followed by a list of one created, one updated and one deleted file." width="562">
+</p>
+
+**Menu and confirmation** — a grouped menu with hints, and a `y/N` prompt with a
+header ([guide](https://casoon.github.io/runemark/docs/guides/selection/)).
+
+<p align="center">
+  <img src="assets/gallery-prompts.svg" alt="A terminal showing a grouped menu with a highlighted first entry and two hints, then a confirmation prompt under a warning header asking whether to apply 12 changes." width="562">
+</p>
+
 ## Design boundaries
 
 | runemark owns | Applications own |
@@ -253,6 +354,13 @@ menu keeps shortening and scrolling.
 | Detail level conventions and next-step blocks | JSON, SARIF, Markdown, HTML, and other artifacts |
 | Line-oriented terminal presentation | Logging, tracing, free-text prompts, and full-screen TUIs |
 | Grouped interactive selection (`select`, Unix) | What the entries mean, how they are grouped and ordered |
+
+## Used by
+
+- [auditmysite](https://github.com/casoon/auditmysite) — WCAG 2.2 AA accessibility
+  checker; its terminal reports are rendered with runemark.
+
+Using runemark in your tool? Add it here with a pull request.
 
 ## Roadmap
 
@@ -297,6 +405,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for API and contribution guidelines.
 See the [Node contract](https://casoon.github.io/runemark/docs/guides/node-contract/)
 for the stable Node.js package contract.
 The npm package includes its own README with [Node.js examples](packages/runemark/README.md).
+
+## Contributing
+
+Issues and pull requests are welcome. A good place to start:
+[`good first issue`](https://github.com/casoon/runemark/labels/good%20first%20issue)
+and [`help wanted`](https://github.com/casoon/runemark/labels/help%20wanted).
+[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, checks and API guidelines.
 
 ## License
 

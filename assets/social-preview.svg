@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="t d" xml:space="preserve">
+  <title id="t">runemark</title>
+  <desc id="d">runemark: opinionated terminal presentation for Rust and Node.js CLIs, with a rendered site audit report.</desc>
+  <style>
+    .sans{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue','Segoe UI',Arial,sans-serif}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:20px;fill:#cdd6f4;white-space:pre}
+    .dim{fill:#6c7086}.ok{fill:#a6e3a1}.warn{fill:#f9e2af}.cmd{fill:#94e2d5}.b{font-weight:bold}
+  </style>
+  <rect width="1280" height="640" fill="#181825"/>
+  <rect x="0" y="0" width="12" height="640" fill="#94e2d5"/>
+
+  <text class="sans" x="88" y="270" font-size="112" font-weight="800" letter-spacing="-3" fill="#cdd6f4">runemark</text>
+  <text class="sans" x="92" y="346" font-size="34" fill="#a6adc8">Opinionated terminal</text>
+  <text class="sans" x="92" y="390" font-size="34" fill="#a6adc8">presentation for Rust</text>
+  <text class="sans" x="92" y="434" font-size="34" fill="#a6adc8">&amp; Node.js CLIs</text>
+  <text class="sans" x="92" y="530" font-size="22" fill="#6c7086">Deterministic · NO_COLOR-safe · golden-tested</text>
+
+  <g transform="translate(660 112)">
+    <rect width="540" height="416" rx="16" fill="#1e1e2e" stroke="#313244" stroke-width="2"/>
+    <path d="M16 0h508a16 16 0 0 1 16 16v28H0V16A16 16 0 0 1 16 0z" fill="#2a2b3d"/>
+    <circle cx="30" cy="22" r="7" fill="#f38ba8"/>
+    <circle cx="54" cy="22" r="7" fill="#f9e2af"/>
+    <circle cx="78" cy="22" r="7" fill="#a6e3a1"/>
+    <text class="sans" x="270" y="28" font-size="16" fill="#6c7086" text-anchor="middle">site audit</text>
+    <g transform="translate(28 92)">
+      <text class="mono b warn" x="0" y="0">⚠ Site audit v1.2.0</text>
+      <text class="mono" x="0" y="58"><tspan class="dim">Errors: </tspan><tspan class="ok b">0</tspan><tspan class="dim">  Warnings: </tspan><tspan class="warn b">4</tspan><tspan class="dim">  Score: </tspan><tspan class="ok b">94/100</tspan></text>
+      <text class="mono b cmd" x="0" y="116">Accessibility</text>
+      <text class="mono" x="0" y="150"><tspan class="warn">⚠</tspan> Image missing alt attribute</text>
+      <text class="mono dim" x="0" y="178">  src/pages/index.astro:42:10</text>
+      <text class="mono" x="0" y="212"><tspan class="warn">⚠</tspan> Low contrast ratio on hero button</text>
+      <text class="mono" x="0" y="272"><tspan class="dim">Next:</tspan> <tspan class="cmd">audit --fix</tspan></text>
+    </g>
+  </g>
+</svg>
