@@ -20,7 +20,6 @@ pub mod key_value;
 pub mod location;
 pub mod progress;
 pub mod report;
-// Temporary: the selection API still lacks item docs (#40); remove once documented.
 pub mod select;
 pub mod table;
 pub mod testing;
