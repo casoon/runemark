@@ -24,6 +24,9 @@ import config from 'virtual:casoon-pages/config';
 import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
 import { url } from '@casoon/pages-theme/url';
 import heroCast from '../../../assets/hero.svg';
+import galleryTable from '../../../assets/gallery-table.svg';
+import galleryErrors from '../../../assets/gallery-errors.svg';
+import galleryPrompts from '../../../assets/gallery-prompts.svg';
 import { ansi } from '../showcase';
 
 // Skip "Unreleased": it has no version to show as "New in v…" yet.
@@ -198,6 +201,26 @@ process.stdout.write(renderReport({
     <Terminal title="44 columns" dots ansi={ansi['report-narrow']} />
   </Spotlight>
 
+  <Spotlight
+    eyebrow="Component gallery"
+    title="The smaller building blocks"
+    lead="**Tables, key-value headers, error blocks, file changes, menus and confirmations** share the colour and symbol policy of the reports. These recordings are the real output of `examples/gallery.rs`."
+    points={[
+      '**Tables and details.** Columns aligned by display width, `Key: value` headers and a rule that follows the symbol theme.',
+      '**Prompts that refuse to guess.** The menu and the `y/N` confirmation need a terminal; without one they report that instead of blocking.',
+    ]}
+    links={[
+      { label: 'Tables and details', href: url('docs/guides/tables-and-details/') },
+      { label: 'Selection', href: url('docs/guides/selection/') },
+    ]}
+  >
+    <div class="gallery">
+      <img src={galleryTable.src} width={galleryTable.width} height={galleryTable.height} alt="A key-value header with project, branch and state, a horizontal rule and a table of mail counts per folder with a locked badge on the archive row." />
+      <img src={galleryErrors.src} width={galleryErrors.width} height={galleryErrors.height} alt="An error block about an unavailable toolchain with an explanation, a remedy and a command to run, followed by one created, one updated and one deleted file." />
+      <img src={galleryPrompts.src} width={galleryPrompts.width} height={galleryPrompts.height} alt="A grouped menu with a highlighted first entry and two hints, then a confirmation prompt under a warning header asking whether to apply 12 changes." />
+    </div>
+  </Spotlight>
+
   <Features
     layout="grid"
     heading="Built for tools other people run"
@@ -275,6 +298,10 @@ process.stdout.write(renderReport({
         a: 'Render with ColorMode::Never for deterministic text, or strip the escape sequences from a coloured string with strip_ansi. assert_plain_snapshot! compares the plain result against an expected block, and the Node package renders the same bytes.',
       },
       {
+        q: 'How is runemark different from console, indicatif, comfy-table, inquire or miette?',
+        a: 'Those are building blocks for styling, progress, tables, prompts and diagnostics. runemark is the layer above: one deterministic presentation for several Rust and Node.js tools, with a single colour, symbol and pipe policy. It uses indicatif as an optional backend and keeps its own table, menu and error block small on purpose. The documentation overview has a comparison table.',
+      },
+      {
         q: 'Does runemark parse my CLI arguments or define my report data?',
         a: 'No. It owns terminal presentation only — color policy, layout, semantic tones. Argument parsing, configuration, domain finding types and output formats like JSON or SARIF stay yours.',
       },
@@ -290,6 +317,16 @@ process.stdout.write(renderReport({
 
 <style>
   .hero-demo {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+  .gallery {
+    display: grid;
+    gap: 16px;
+  }
+  .gallery img {
     display: block;
     width: 100%;
     height: auto;

@@ -7,10 +7,13 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-05
+
 ### Added
 
-- **Docs:** the README compares runemark with neighbouring crates, shows the same output in a
-  terminal and in a pipe, and has a component gallery (`examples/gallery.rs`, recorded with
+- **Docs:** the README and the docs overview compare runemark with neighbouring crates and list
+  who uses it. The README shows the same output in a terminal and in a pipe, and the README and
+  the project site have a component gallery (`examples/gallery.rs`, recorded with
   `demo/record.sh`). A social preview image is in `assets/`.
 
 ### Changed

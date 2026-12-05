@@ -29,6 +29,29 @@ owns layout, wrapping, symbols and the colour policy.
 | Line-oriented terminal presentation | Logging, tracing, free-text prompts and full-screen TUIs |
 | Grouped interactive selection (`select`, Unix) | What the entries mean, how they are grouped and ordered |
 
+## How it compares
+
+runemark does not replace the usual building blocks; it sits one level above them.
+
+| Library | What it is | How runemark relates |
+| --- | --- | --- |
+| `console`, `owo-colors` | Low-level styling and colour primitives | runemark is the semantic layer on top: tones and verdicts instead of colour codes, with one colour policy |
+| `indicatif` | Progress bars and spinners | Progress only. runemark uses it as an optional backend (`progress` feature) and adds a line-oriented fallback for pipes and CI |
+| `comfy-table`, `tabled` | General table engines with many styles | runemark's `Table` is small on purpose: aligned columns that share the symbol and colour policy of the rest of the output |
+| `inquire`, `cliclack` | Interactive prompt toolkits | runemark is mainly deterministic report, pipe and CI output; it adds only a lightweight menu and confirmation, which refuse to guess without a terminal |
+| `miette` | Compiler-style diagnostics with source snippets | `ErrorBlock` is a compact "what, why, what to run next" block, and `Report` a grouped summary, with no source spans |
+
+None of them is one presentation layer shared by several CLIs in Rust **and** Node.js. runemark's
+output is deterministic, with a single decision for colour, symbols and hyperlinks, and golden
+tests pin the result for both languages.
+
+## Used by
+
+- [auditmysite](https://github.com/casoon/auditmysite), a WCAG 2.2 AA accessibility checker whose
+  terminal reports are rendered with runemark.
+
+Using runemark in your tool? Add it with a pull request.
+
 ## How the docs are organised
 
 - **Getting started**: [install](getting-started/installation/) the crate or the npm package and
