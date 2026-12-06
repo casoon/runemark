@@ -7,6 +7,12 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+### Added
+
+- **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
+  API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
+  at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added

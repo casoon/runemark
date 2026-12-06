@@ -7,10 +7,15 @@ order: 6
 The optional `select` feature adds a grouped menu. It is the one place where runemark reads
 from the terminal instead of only writing to it — a cursor has to react to keys.
 
-It drives the terminal directly: termios for raw mode, four escape sequences for drawing, and
-a small decoder for the keys a menu needs. The only dependency is `libc`, and the
-interactive path is **Unix-only**. On other platforms `run` returns `Outcome::Unavailable`,
-the same result a pipeline gets, so a caller writes one code path with no `cfg`.
+It drives the terminal directly: termios on Unix and the console API on Windows for raw input,
+four escape sequences for drawing, and a small decoder for the keys a menu needs. The only
+dependencies are `libc` on Unix and `windows-sys` on Windows. On other platforms, and where
+there is no terminal or console, `run` returns `Outcome::Unavailable`, the same result a
+pipeline gets, so a caller writes one code path with no `cfg`.
+
+On Windows the menu reads the console itself (`CONIN$`), so a redirected stdin does not disable
+it, and it needs a console that understands escape sequences (Windows Terminal, or a recent
+conhost); on an older one it returns `Unavailable`. A resize arrives as a console event.
 
 The boundary still holds in the direction that matters: a menu carries labels, descriptions
 and hints, and nothing about what the entries mean. Grouping, ordering and wording stay with
@@ -343,8 +348,8 @@ run out of, and cutting there would lose information for no reason.
 | `Always` | Interactive regardless |
 | `Never` | Never interactive |
 
-Where the mode and the stream rule out interaction — for an empty menu, on a non-Unix
-platform, or when the process has no controlling terminal — `run` returns
+Where the mode and the stream rule out interaction — for an empty menu, on a platform
+without a backend, or when the process has no controlling terminal — `run` returns
 `Outcome::Unavailable` immediately. **It never blocks on a read that cannot be answered**,
 which is what keeps a menu safe in a pipeline and in CI.
 

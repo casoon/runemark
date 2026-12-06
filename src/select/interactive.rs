@@ -1046,6 +1046,7 @@ mod tests {
     /// Runs the menu on the controlling terminal; the child half of
     /// [`a_resize_redraws_the_menu_at_the_new_width`]. Does nothing unless
     /// that test started it.
+    #[cfg(unix)]
     #[test]
     fn pty_child() {
         if std::env::var_os(PTY_CHILD).is_none() {
@@ -1059,10 +1060,14 @@ mod tests {
         assert_eq!(outcome.unwrap(), Outcome::Cancelled);
     }
 
+    #[cfg(unix)]
     const PTY_CHILD: &str = "RUNEMARK_PTY_CHILD";
+    #[cfg(unix)]
     const WIDE: usize = 80;
+    #[cfg(unix)]
     const NARROW: usize = 30;
 
+    #[cfg(unix)]
     fn pty_menu() -> Menu {
         Menu::new().with_heading("resize").add_group(
             Group::new("Scripts")
@@ -1071,6 +1076,7 @@ mod tests {
         )
     }
 
+    #[cfg(unix)]
     /// Appends what the pty master has right now. Returns whether it was
     /// anything.
     fn pull(master: i32, seen: &mut Vec<u8>) -> bool {
@@ -1087,6 +1093,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     /// Reads from the pty master until `done` is satisfied and the output has
     /// been quiet for a moment, or the deadline passes. Returns whether it was.
     fn read_pty(master: i32, seen: &mut Vec<u8>, done: impl Fn(&[u8]) -> bool) -> bool {
@@ -1104,6 +1111,7 @@ mod tests {
         false
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_resize_redraws_the_menu_at_the_new_width() {
         use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};

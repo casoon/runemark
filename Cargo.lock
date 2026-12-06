@@ -129,6 +129,7 @@ dependencies = [
  "indicatif",
  "libc",
  "unicode-width",
+ "windows-sys",
 ]
 
 [[package]]
