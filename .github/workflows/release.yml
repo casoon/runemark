@@ -118,7 +118,7 @@ jobs:
         run: docker run --rm --platform linux/arm64 -v "${{ github.workspace }}:/workspace" -w /workspace/packages/runemark node:20-bullseye-slim npm run test:smoke
       - name: Attest build provenance
         if: startsWith(github.ref, 'refs/tags/')
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: packages/runemark/runemark.*.node
       # native.cjs is the generated loader the npm package ships; it does not
