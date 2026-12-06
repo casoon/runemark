@@ -1,0 +1,12 @@
+{
+  "function": "renderKeyValues",
+  "input": {
+    "entries": []
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": ""
+}

@@ -7,6 +7,13 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+### Added
+
+- **Node:** `renderTable`, `renderKeyValues`, `RunemarkConsole.rule` and `writeRule` bring
+  `Table`, `KeyValues` and `Console::rule` to `@casoon/runemark`, with plain-object inputs
+  (`TableInput`, `ColumnInput`, `CellInput`, `KeyValuesInput`), boundary validation and byte-for-byte
+  parity fixtures against the Rust renderer.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added

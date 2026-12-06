@@ -3,13 +3,28 @@ import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { renderDiff, renderError, renderReport } from '../index.cjs'
+import {
+  RunemarkConsole,
+  renderDiff,
+  renderError,
+  renderKeyValues,
+  renderReport,
+  renderTable,
+} from '../index.cjs'
 
 // The fixtures are written by the Rust core (tests/node_parity_fixtures.rs):
 // each holds a Node input, the render options and the string the Rust
 // renderer produced for them. Regenerate with RUNEMARK_BLESS=1.
 const dir = new URL('../../../tests/fixtures/node-parity/', import.meta.url)
-const renderers = { renderReport, renderError, renderDiff }
+const renderers = {
+  renderReport,
+  renderError,
+  renderDiff,
+  renderTable,
+  renderKeyValues,
+  // `Console::rule`: the input holds the width, the options build the console.
+  rule: (input, options) => new RunemarkConsole(options).rule(input.width),
+}
 
 const files = readdirSync(dir).filter((name) => name.endsWith('.json')).sort()
 
