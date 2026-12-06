@@ -11,6 +11,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Progress:** `TerminalTasks`, `PlainTasks`, `SilentTasks` and the `TaskSink` trait present named steps
+  for staged workflows: a spinner on the active step in a terminal (`progress` feature), two
+  deterministic lines per step in a pipe or CI log, following `ProgressMode`, `Console` and `Verdict`.
 - **Docs:** the README and the docs overview compare runemark with neighbouring crates and list
   who uses it. The README shows the same output in a terminal and in a pipe, and the README and
   the project site have a component gallery (`examples/gallery.rs`, recorded with

@@ -22,6 +22,7 @@ pub mod progress;
 pub mod report;
 pub mod select;
 pub mod table;
+pub mod tasks;
 pub mod testing;
 pub mod verdict;
 
@@ -39,6 +40,7 @@ pub use report::{
 };
 pub use select::{Group, Hint, Item, Layout, Menu, Outcome, Picked, SelectMode};
 pub use table::{Align, Cell, Column, Table};
+pub use tasks::{PlainTasks, SilentTasks, TaskSink, TerminalTasks};
 pub use verdict::Verdict;
 
 // Compile the README and the guide samples as doctests. The guides these include are

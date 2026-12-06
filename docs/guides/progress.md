@@ -44,6 +44,49 @@ the last line of the terminal, and writing into it corrupts the frame.
 
 The Node package has no equivalent; `createProgress` makes the same decision internally.
 
+## Steps
+
+For staged workflows such as build, test and deploy, where a count towards a total does not
+fit, `TerminalTasks` shows named steps one after the other. It follows the same conventions as
+`TerminalProgress`: a `ProgressMode`, a `Console`, a `Verdict` per outcome, and standard error.
+
+```rust
+use runemark::{ColorMode, Console, ProgressMode, TaskSink, TerminalTasks, Verdict};
+use std::io::IsTerminal;
+
+let tasks = TerminalTasks::stderr(
+    ProgressMode::Auto,
+    Console::stderr(ColorMode::Auto),
+    std::io::stderr().is_terminal(),
+);
+tasks.begin("Build");
+tasks.finish(Verdict::Passed, "3 crates");
+tasks.begin("Test");
+tasks.finish(Verdict::Failed, "2 failed");
+```
+
+- **Interactive** (a terminal, with the `progress` feature): the active step shows a spinner,
+  and each finished step stays on screen as its verdict line, such as `✔ Build (3 crates)`.
+  `SymbolTheme::Ascii` gives an ASCII spinner and `[OK]` markers.
+- **Pipe, CI, `TERM=dumb`, or without the feature:** two bounded lines per step, no cursor control
+  and no ANSI unless the console enables colour:
+
+```text
+Build...
+[OK] Build (3 crates)
+Test...
+[FAIL] Test (2 failed)
+```
+
+- `ProgressMode::Never` prints nothing. `notice` writes a line without corrupting the spinner.
+- Call `finish` before the next `begin`; the detail is optional and goes in parentheses. Step
+  labels are single-line text, control characters neutralised.
+- `PlainTasks` writes to any writer and `SilentTasks` to none, for tests and custom wiring;
+  `TerminalTasks::is_interactive` reports which one you got. Steps are announced as they start,
+  so a list of pending steps is not shown.
+
+The Node package has no step list yet.
+
 ## Node
 
 ```js
