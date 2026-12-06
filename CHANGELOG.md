@@ -7,6 +7,11 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+### Added
+
+- **Node:** prebuilt binaries for Intel macOS (`darwin-x64`) and Windows on Arm
+  (`win32-arm64-msvc`), so the package installs on those platforms without a Rust toolchain.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added

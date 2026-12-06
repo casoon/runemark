@@ -56,8 +56,13 @@ jobs:
         include:
           - target: aarch64-apple-darwin
             os: macos-latest
+          # Native Intel and Arm64 runners, so the host smoke test can load the binary.
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
           - target: x86_64-pc-windows-msvc
             os: windows-latest
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
           # glibc 2.17 sysroot, so the binary loads on older distributions.
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
