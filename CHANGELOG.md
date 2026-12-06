@@ -11,6 +11,10 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **CI output:** `Report::write_github_annotations` and `render_github_annotations` write a report's
+  findings as GitHub Actions `::error`, `::warning` and `::notice` commands, optionally inside
+  `::group::`, with the escaping the workflow command syntax requires (`AnnotationOptions`). Opt-in;
+  terminal output is unchanged.
 - **Docs:** the README and the docs overview compare runemark with neighbouring crates and list
   who uses it. The README shows the same output in a terminal and in a pipe, and the README and
   the project site have a component gallery (`examples/gallery.rs`, recorded with

@@ -274,6 +274,42 @@ symbols are drawn, `[FAIL]` where they are not, which is the same condition.
 An explicit `with_tone` still wins, in whichever order the two are called. The symbol counts
 towards the width that decides whether metrics stack, since an ASCII `[WARN]` is six columns.
 
+## GitHub Actions annotations
+
+In a GitHub Actions job, workflow commands turn findings into annotations on the run and, for a
+file and line, on the pull request diff. `Report::write_github_annotations` (or
+`render_github_annotations`) writes one command per finding. Nothing emits them implicitly: you
+call it when you know you are in CI, for example when `GITHUB_ACTIONS` is `true`, so terminal and
+pipe output stay as they were.
+
+```rust
+use runemark::{AnnotationOptions, Finding, FindingGroup, Location, Report, Tone, Verdict};
+
+let report = Report::new("Lint", Verdict::Failed).add_group(
+    FindingGroup::new("Style").add_finding(
+        Finding::new(Tone::Error, "Unused import")
+            .with_rule_id("no-unused")
+            .with_location(Location::file_line_col("src/main.rs", 3, 5)),
+    ),
+);
+
+assert_eq!(
+    report.render_github_annotations(AnnotationOptions::new()),
+    "::error file=src/main.rs,line=3,col=5,title=no-unused::Unused import\n",
+);
+```
+
+- `Tone::Error` is `::error`, `Tone::Warning` is `::warning`, every other tone is `::notice`.
+- A file location becomes `file=`, `line=` and `col=` (a column needs a line). A URL, selector or
+  artifact has no property, so it is appended to the message in parentheses.
+- The rule id is the annotation `title`; a remedy follows the message on a second line.
+- All findings the report holds are written, whatever the detail level. GitHub shows only the first
+  ten errors, warnings and notices of a step, so add the findings that matter most first.
+- `AnnotationOptions::with_groups(true)` wraps each group in `::group::title` and `::endgroup::`.
+- `%` and line breaks in a message, and also `:` and `,` in a property, are escaped as the
+  workflow command syntax requires, and control characters are neutralised. A finding cannot
+  start another command.
+
 ## Writing to a stream
 
 Every renderer has a writer-first method next to the `String` one, so output can go straight to
@@ -284,6 +320,7 @@ stdout, stderr or a file without building an intermediate string. They take the 
 | --- | --- | --- |
 | `Report` | `render(console)` | `write_to(console, &mut writer)` |
 | `Report` with width | `render_with_options(console, options)` | `write_with_options(console, options, &mut writer)` |
+| `Report` annotations | `render_github_annotations(options)` | `write_github_annotations(options, &mut writer)` |
 | `ErrorBlock`, `DiffBlock`, `Location`, `Badge` | `render(console)` | `write_to(console, &mut writer)` |
 | `Verdict` | `render(console, message)` | `write_to(console, message, &mut writer)` |
 | `Console` | `paint(tone, value)` | `write_paint(tone, value, &mut writer)` |
