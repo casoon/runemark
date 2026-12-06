@@ -31,10 +31,15 @@ jobs:
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
 
-      # The showcase renders its examples with the native Node binding.
+      # The showcase renders its examples with the native Node binding; the playground
+      # runs the renderer as WebAssembly (bindings/wasm, built by `pnpm build`).
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.88"
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked --version 0.13.1
 
       - name: Build Node binding
         working-directory: packages/runemark

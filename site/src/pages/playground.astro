@@ -1,0 +1,343 @@
+---
+import { Terminal } from '@casoon/pages-theme/components';
+import Demo from '@casoon/pages-theme/components/Demo.astro';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { url } from '@casoon/pages-theme/url';
+
+// The playground runs the Rust renderer itself, compiled to WebAssembly (bindings/wasm). The
+// module is built into public/wasm before the site (`pnpm build:wasm`) and loaded at run time,
+// so the page works from the same origin and needs no CDN.
+const presets = {
+  report: {
+    label: 'Site audit report',
+    kind: 'report',
+    input: {
+      schemaVersion: 1,
+      title: 'Site audit v1.2.0',
+      verdict: 'warning',
+      scopeNotes: [{ heading: 'Scope warnings', items: ['History partial', '1 file skipped'] }],
+      metrics: [
+        { key: 'Errors', value: '0' },
+        { key: 'Warnings', value: '4', trend: 'negative', delta: '+2' },
+        { key: 'Score', value: '94/100', trend: 'positive', delta: '+5%' },
+      ],
+      groups: [
+        {
+          title: 'Accessibility violations',
+          findings: [
+            {
+              message: 'Image missing alt attribute',
+              tone: 'warning',
+              ruleId: 'a11y/img-alt',
+              confidence: 'high',
+              badge: { label: 'QUICK WIN', tone: 'success' },
+              location: { kind: 'file', value: 'src/pages/index.astro', line: 42, column: 10 },
+              remedy: 'Add an alt="…" description to the <img> tag.',
+            },
+            {
+              message: 'Low contrast ratio on hero button',
+              tone: 'warning',
+              ruleId: 'a11y/contrast',
+              location: { kind: 'file', value: 'src/components/Hero.astro', line: 18 },
+            },
+            { message: 'Heading levels skip from h2 to h4', tone: 'info', ruleId: 'a11y/headings' },
+            { message: 'Form field without a label', tone: 'error', ruleId: 'a11y/label' },
+            { message: 'Link text is just "click here"', tone: 'warning', ruleId: 'a11y/link-text' },
+          ],
+        },
+      ],
+      nextSteps: [{ text: 'Run the auto-fixer for formatting issues', command: 'audit --fix' }],
+    },
+  },
+  table: {
+    label: 'Table',
+    kind: 'table',
+    input: {
+      columns: [{ title: 'Name' }, { title: 'Size', align: 'right' }, { title: 'State' }],
+      rows: [
+        ['report.pdf', '1.2 MB', { text: 'synced', tone: 'success' }],
+        ['notes.md', '4 KB', { text: 'conflict', tone: 'error', badge: { label: 'review', tone: 'warning' } }],
+        ['日本語.txt', '1 KB', { text: 'local', badge: { label: 'new' } }],
+      ],
+    },
+  },
+  keyValues: {
+    label: 'Key-value header',
+    kind: 'keyValues',
+    input: {
+      entries: [
+        { key: 'Title', value: 'Quarterly plan' },
+        { key: 'State', value: 'approved', tone: 'success' },
+        { key: 'Reviewer', value: 'Mara Lindqvist' },
+      ],
+    },
+  },
+  error: {
+    label: 'Error block',
+    kind: 'error',
+    input: {
+      heading: 'Browser executable not found',
+      explanation: 'The audit needs a local Chromium to render pages.',
+      remedy: 'Install one and run the audit again:',
+      commands: ['npx playwright install chromium', 'audit --retry'],
+    },
+  },
+  diff: {
+    label: 'File changes',
+    kind: 'diff',
+    input: {
+      changes: [
+        { action: 'added', path: 'src/components/Footer.astro', delta: '+1.2 kB' },
+        { action: 'modified', path: 'src/layouts/Layout.astro', delta: '+18 -4' },
+        { action: 'renamed', path: 'src/legacy/Footer.jsx -> src/legacy/Footer.old.jsx' },
+        { action: 'deleted', path: 'src/legacy/Header.jsx' },
+      ],
+    },
+  },
+};
+---
+
+<Base
+  title="Playground"
+  description="Try runemark's report, table, error and diff renderers in the browser, compiled to WebAssembly."
+>
+  <main id="main" class="playground">
+    <h1>Playground</h1>
+    <p class="intro">
+      Edit the input, change the options and see what runemark renders. This is the Rust renderer
+      itself, compiled to WebAssembly and running in your browser; nothing is sent anywhere. The
+      input is the object you would pass to <code>@casoon/runemark</code>. The report is the
+      only shape that uses the width and the detail level.
+    </p>
+
+    <Demo
+      title="Render"
+      lead="Pick an example or write your own input."
+      label="runemark playground"
+    >
+      <div id="pg" data-wasm={url('wasm/runemark.js')}>
+        <script type="application/json" id="pg-presets" set:html={JSON.stringify(presets)} />
+
+        <div class="controls">
+          <label>
+            Example
+            <select id="pg-preset">
+              {Object.entries(presets).map(([id, p]) => <option value={id}>{p.label}</option>)}
+            </select>
+          </label>
+          <label>
+            Colour
+            <select id="pg-color">
+              <option value="always">always</option>
+              <option value="never">never</option>
+            </select>
+          </label>
+          <label>
+            Symbols
+            <select id="pg-symbols">
+              <option value="unicode">unicode</option>
+              <option value="ascii">ascii</option>
+            </select>
+          </label>
+          <label>
+            Detail level
+            <select id="pg-detail">
+              <option value="compact">compact</option>
+              <option value="detailed">detailed</option>
+            </select>
+          </label>
+          <label>
+            Width: <output id="pg-width-out">80</output> columns
+            <input id="pg-width" type="range" min="20" max="120" value="80" />
+          </label>
+        </div>
+
+        <div class="panes">
+          <div class="pane">
+            <label for="pg-input">Input (JSON)</label>
+            <textarea id="pg-input" spellcheck="false" autocomplete="off" rows="22"></textarea>
+          </div>
+          <div class="pane">
+            <span id="pg-out-label">Output</span>
+            <p id="pg-error" role="alert" hidden></p>
+            <Terminal title="runemark" dots>
+              <span id="pg-out" role="region" aria-labelledby="pg-out-label" aria-live="polite">Loading the renderer…</span>
+            </Terminal>
+          </div>
+        </div>
+
+        <script is:inline>
+          (async () => {
+            const $ = (id) => document.getElementById(id);
+            const stage = $('pg');
+            const presets = JSON.parse($('pg-presets').textContent);
+            const input = $('pg-input');
+            const out = $('pg-out');
+            const error = $('pg-error');
+
+            const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+            // SGR only, with the class names the theme's terminal styles; every other
+            // escape sequence (cursor control, OSC 8 links) is dropped.
+            function ansiToHtml(text) {
+              const state = { bold: false, dim: false, italic: false, underline: false, fg: null };
+              const token = /\x1b\[([0-9;]*)([A-Za-z])|\x1b\][^\x07]*(?:\x07|\x1b\\)|[^\x1b]+/g;
+              let html = '';
+              for (const [match, params, command] of text.matchAll(token)) {
+                if (command === 'm') {
+                  for (const code of (params === '' ? '0' : params).split(';').map(Number)) {
+                    if (code === 0) Object.assign(state, { bold: false, dim: false, italic: false, underline: false, fg: null });
+                    else if (code === 1) state.bold = true;
+                    else if (code === 2) state.dim = true;
+                    else if (code === 3) state.italic = true;
+                    else if (code === 4) state.underline = true;
+                    else if (code === 22) state.bold = state.dim = false;
+                    else if (code === 23) state.italic = false;
+                    else if (code === 24) state.underline = false;
+                    else if (code >= 30 && code <= 37) state.fg = code - 30;
+                    else if (code >= 90 && code <= 97) state.fg = code - 90 + 8;
+                    else if (code === 39) state.fg = null;
+                  }
+                } else if (match[0] !== '\x1b') {
+                  const cls = [
+                    state.bold && 'ansi-bold', state.dim && 'ansi-dim', state.italic && 'ansi-italic',
+                    state.underline && 'ansi-underline', state.fg !== null && `ansi-fg-${state.fg}`,
+                  ].filter(Boolean).join(' ');
+                  const safe = escapeHtml(match);
+                  html += cls ? `<span class="${cls}">${safe}</span>` : safe;
+                }
+              }
+              return html;
+            }
+
+            let wasm;
+            try {
+              const mod = await import(stage.dataset.wasm);
+              await mod.default();
+              wasm = mod;
+            } catch (cause) {
+              out.textContent = '';
+              error.hidden = false;
+              error.textContent = 'The renderer could not be loaded: ' + cause;
+              return;
+            }
+
+            function draw() {
+              const preset = presets[$('pg-preset').value];
+              const width = Number($('pg-width').value);
+              $('pg-width-out').textContent = String(width);
+              let source = input.value;
+              if (preset.kind === 'report') {
+                try {
+                  const parsed = JSON.parse(source);
+                  parsed.detailLevel = $('pg-detail').value;
+                  source = JSON.stringify(parsed);
+                } catch {
+                  // Left as typed: the renderer reports the syntax error below.
+                }
+              }
+              try {
+                const text = wasm.render(
+                  preset.kind,
+                  source,
+                  JSON.stringify({
+                    color: $('pg-color').value,
+                    symbols: $('pg-symbols').value,
+                    isTerminal: $('pg-color').value === 'always',
+                    width,
+                  }),
+                );
+                error.hidden = true;
+                out.innerHTML = ansiToHtml(text);
+                out.parentElement.style.maxWidth = '';
+              } catch (cause) {
+                error.hidden = false;
+                error.textContent = String(cause.message ?? cause);
+              }
+            }
+
+            function load() {
+              const preset = presets[$('pg-preset').value];
+              input.value = JSON.stringify(preset.input, null, 2);
+              $('pg-detail').disabled = preset.kind !== 'report';
+              $('pg-width').disabled = preset.kind !== 'report';
+              draw();
+            }
+
+            for (const id of ['pg-color', 'pg-symbols', 'pg-detail', 'pg-width']) $(id).addEventListener('input', draw);
+            input.addEventListener('input', draw);
+            $('pg-preset').addEventListener('change', load);
+            load();
+          })();
+        </script>
+      </div>
+    </Demo>
+
+    <p class="note">
+      The same renderer is available as the <a href={url('docs/getting-started/installation/')}>Rust crate and the npm package</a>.
+    </p>
+  </main>
+</Base>
+
+<style>
+  .playground {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .intro {
+    max-width: 70ch;
+    margin-bottom: 32px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .controls label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .panes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+    padding: 20px;
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  textarea {
+    width: 100%;
+    min-height: 360px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--code-bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  #pg-error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+  .note {
+    margin-top: 24px;
+    font-size: 14px;
+  }
+</style>
