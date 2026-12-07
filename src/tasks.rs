@@ -144,7 +144,12 @@ impl<W: Write + Send> TaskSink for PlainTasks<W> {
 }
 
 /// A standard-error task sink that shows a live step when a terminal can draw one.
-pub enum TerminalTasks {
+///
+/// The variant in use depends on the mode, the terminal and the `progress` feature, so the
+/// type is opaque: use [`TerminalTasks::is_interactive`] to ask which one you got.
+pub struct TerminalTasks(Inner);
+
+enum Inner {
     /// No visible output.
     Silent(SilentTasks),
     /// Line-oriented output for a pipe or when the optional backend is disabled.
@@ -163,53 +168,53 @@ impl TerminalTasks {
     /// else gets the plain lifecycle, and [`ProgressMode::Never`] gets nothing.
     pub fn stderr(mode: ProgressMode, console: Console, _is_terminal: bool) -> Self {
         if mode == ProgressMode::Never {
-            return Self::Silent(SilentTasks);
+            return Self(Inner::Silent(SilentTasks));
         }
 
         #[cfg(feature = "progress")]
         if mode.is_interactive(_is_terminal) && !indicatif::ProgressDrawTarget::stderr().is_hidden()
         {
-            return Self::Indicatif(IndicatifTasks::new(console));
+            return Self(Inner::Indicatif(IndicatifTasks::new(console)));
         }
 
-        Self::Plain(PlainTasks::new(console, std::io::stderr()))
+        Self(Inner::Plain(PlainTasks::new(console, std::io::stderr())))
     }
 
     /// Returns whether this sink shows a live step.
     pub fn is_interactive(&self) -> bool {
-        match self {
-            Self::Silent(_) | Self::Plain(_) => false,
+        match &self.0 {
+            Inner::Silent(_) | Inner::Plain(_) => false,
             #[cfg(feature = "progress")]
-            Self::Indicatif(_) => true,
+            Inner::Indicatif(_) => true,
         }
     }
 }
 
 impl TaskSink for TerminalTasks {
     fn begin(&self, label: &str) {
-        match self {
-            Self::Silent(tasks) => tasks.begin(label),
-            Self::Plain(tasks) => tasks.begin(label),
+        match &self.0 {
+            Inner::Silent(tasks) => tasks.begin(label),
+            Inner::Plain(tasks) => tasks.begin(label),
             #[cfg(feature = "progress")]
-            Self::Indicatif(tasks) => tasks.begin(label),
+            Inner::Indicatif(tasks) => tasks.begin(label),
         }
     }
 
     fn finish(&self, verdict: Verdict, detail: &str) {
-        match self {
-            Self::Silent(tasks) => tasks.finish(verdict, detail),
-            Self::Plain(tasks) => tasks.finish(verdict, detail),
+        match &self.0 {
+            Inner::Silent(tasks) => tasks.finish(verdict, detail),
+            Inner::Plain(tasks) => tasks.finish(verdict, detail),
             #[cfg(feature = "progress")]
-            Self::Indicatif(tasks) => tasks.finish(verdict, detail),
+            Inner::Indicatif(tasks) => tasks.finish(verdict, detail),
         }
     }
 
     fn notice(&self, tone: Tone, message: &str) {
-        match self {
-            Self::Silent(tasks) => tasks.notice(tone, message),
-            Self::Plain(tasks) => tasks.notice(tone, message),
+        match &self.0 {
+            Inner::Silent(tasks) => tasks.notice(tone, message),
+            Inner::Plain(tasks) => tasks.notice(tone, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(tasks) => tasks.notice(tone, message),
+            Inner::Indicatif(tasks) => tasks.notice(tone, message),
         }
     }
 }
@@ -382,7 +387,7 @@ mod tests {
         assert!(!TerminalTasks::stderr(ProgressMode::Never, console, true).is_interactive());
         assert!(matches!(
             TerminalTasks::stderr(ProgressMode::Never, console, true),
-            TerminalTasks::Silent(_)
+            TerminalTasks(Inner::Silent(_))
         ));
 
         #[cfg(feature = "progress")]
