@@ -1,0 +1,17 @@
+{
+  "function": "renderError",
+  "input": {
+    "heading": "Parse error",
+    "source": {
+      "line": 3,
+      "text": "name = value",
+      "column": 6
+    }
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": "[FAIL] Parse error\n\n  3 | name = value\n    |      ^\n"
+}

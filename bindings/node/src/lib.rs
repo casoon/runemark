@@ -7,10 +7,10 @@
 use napi::{Either, Error, Result, Status};
 use napi_derive::napi;
 use runemark::{
-    Align, AnnotationOptions, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
-    FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, NextStep, ProgressMode,
-    ProgressSink, RenderOptions, Report, ScopeNote, SymbolTheme, Table, TerminalProgress, Tone,
-    Verdict, Vocabulary,
+    Align, AnnotationOptions, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel,
+    DiffBlock, ErrorBlock, FileAction, FileChange, Finding, FindingGroup, KeyValues, Location,
+    NextStep, ProgressMode, ProgressSink, RenderOptions, Report, ScopeNote, SourceExcerpt,
+    SymbolTheme, Table, TerminalProgress, Tone, Verdict, Vocabulary,
 };
 
 #[napi(object)]
@@ -118,6 +118,15 @@ pub struct JsReportInput {
 }
 
 #[napi(object)]
+pub struct JsSourceExcerpt {
+    pub line: f64,
+    pub text: String,
+    pub column: Option<f64>,
+    pub length: Option<f64>,
+    pub note: Option<String>,
+}
+
+#[napi(object)]
 pub struct JsAnnotationOptions {
     /// Wraps the findings of each group in `::group::` and `::endgroup::`.
     pub groups: Option<bool>,
@@ -127,6 +136,7 @@ pub struct JsAnnotationOptions {
 pub struct JsErrorBlockInput {
     pub heading: String,
     pub explanation: Option<String>,
+    pub source: Option<JsSourceExcerpt>,
     pub remedy: Option<String>,
     pub commands: Option<Vec<String>>,
 }
@@ -319,10 +329,13 @@ fn annotations_of(report: &Report, options: Option<JsAnnotationOptions>) -> Stri
 }
 
 #[napi]
-pub fn render_error(input: JsErrorBlockInput, options: Option<JsConsoleOptions>) -> Result<String> {
+pub fn render_error(input: JsErrorBlockInput, options: Option<JsRenderOptions>) -> Result<String> {
     let mut block = ErrorBlock::new(input.heading);
     if let Some(explanation) = input.explanation {
         block = block.with_explanation(explanation);
+    }
+    if let Some(source) = input.source {
+        block = block.with_source(excerpt_from_input(source)?);
     }
     if let Some(remedy) = input.remedy {
         block = block.with_remedy(remedy);
@@ -330,7 +343,38 @@ pub fn render_error(input: JsErrorBlockInput, options: Option<JsConsoleOptions>)
     for command in input.commands.unwrap_or_default() {
         block = block.add_command(command);
     }
-    Ok(block.render(console_from_options(options)?))
+    let (console, layout) = render_context(options)?;
+    Ok(block.render_with_options(console, layout))
+}
+
+fn excerpt_from_input(input: JsSourceExcerpt) -> Result<SourceExcerpt> {
+    let line = to_u32("source.line", input.line)?;
+    let mut excerpt = SourceExcerpt::new(line as usize, input.text);
+    let column = input
+        .column
+        .map(|column| to_u32("source.column", column))
+        .transpose()?;
+    let length = input
+        .length
+        .map(|length| to_u32("source.length", length))
+        .transpose()?;
+    match (column, length) {
+        (Some(column), length) => {
+            excerpt =
+                excerpt.with_span(column as usize, length.map_or(1, |length| length as usize));
+        }
+        (None, Some(_)) => {
+            return Err(Error::new(
+                Status::InvalidArg,
+                "source.length requires source.column",
+            ));
+        }
+        (None, None) => {}
+    }
+    if let Some(note) = input.note {
+        excerpt = excerpt.with_note(note);
+    }
+    Ok(excerpt)
 }
 
 #[napi]
@@ -737,7 +781,10 @@ mod tests {
         assert_eq!(parse_verdict("passed").unwrap(), Verdict::Passed);
         assert_eq!(parse_verdict("warning").unwrap(), Verdict::Warning);
         assert_eq!(parse_verdict("failed").unwrap(), Verdict::Failed);
-        assert_eq!(parse_verdict("action-required").unwrap(), Verdict::ActionRequired);
+        assert_eq!(
+            parse_verdict("action-required").unwrap(),
+            Verdict::ActionRequired
+        );
         assert_eq!(parse_verdict("skipped").unwrap(), Verdict::Skipped);
         assert_eq!(parse_verdict("info").unwrap(), Verdict::Info);
 
@@ -942,7 +989,10 @@ mod tests {
         })
         .unwrap_err();
         assert_eq!(err.status, Status::InvalidArg);
-        assert!(err.to_string().contains("unsupported ReportInput schemaVersion"));
+        assert!(
+            err.to_string()
+                .contains("unsupported ReportInput schemaVersion")
+        );
 
         let report = report_from_input(JsReportInput {
             schema_version: Some(1.0),

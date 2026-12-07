@@ -15,6 +15,7 @@ import {
   type ReportInput,
   RunemarkConsole,
   RunemarkProgress,
+  type SourceExcerptInput,
   type SymbolTheme,
   type TableInput,
   type Tone,
@@ -136,6 +137,12 @@ const _entryWithoutValue: KeyValuesInput = { entries: [{ key: 'k' }] }
 
 // @ts-expect-error The width of a rule is a number
 new RunemarkConsole().rule('40')
+
+// @ts-expect-error A source excerpt needs its text
+const _sourceWithoutText: SourceExcerptInput = { line: 1 }
+
+// @ts-expect-error The line number is a number
+const _sourceLineString: SourceExcerptInput = { line: '1', text: 'x' }
 
 // @ts-expect-error Annotations have no colour option
 renderGithubAnnotations({ title: 'T', verdict: 'passed' }, { color: 'never' })

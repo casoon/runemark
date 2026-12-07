@@ -9,6 +9,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Node:** `renderError` takes a `source` (`SourceExcerptInput`) to show one source line with a
+  caret underline and a note, and a `width` option that cuts a long line to a window around the
+  span. The WebAssembly playground accepts the same input. Both are covered by parity fixtures.
 - **Node:** `renderGithubAnnotations` and `RunemarkReport.renderGithubAnnotations` bring the GitHub
   Actions annotations of `Report` to `@casoon/runemark`, with the `groups` option and parity
   fixtures against the Rust renderer.

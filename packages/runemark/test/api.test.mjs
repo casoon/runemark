@@ -594,6 +594,42 @@ test('rule width must be an integer from 0 to 4294967295', () => {
   assert.throws(() => console.rule())
 })
 
+test('renderError shows a source excerpt with a caret underline and a note', () => {
+  const input = {
+    heading: 'Invalid config',
+    explanation: 'runemark.toml could not be parsed.',
+    source: { line: 12, text: 'retries = "three"', column: 11, length: 7, note: 'expected an integer' },
+    remedy: 'Use a number.',
+  }
+  assert.equal(
+    renderError(input, plain),
+    '[FAIL] Invalid config\n  runemark.toml could not be parsed.\n\n' +
+      '  12 | retries = "three"\n     |           ^^^^^^^ expected an integer\n\n  Remedy: Use a number.\n',
+  )
+  assert.equal(
+    renderError({ heading: 'H', source: { line: 3, text: 'name =' , note: 'unexpected end' } }, plain),
+    '[FAIL] H\n\n  3 | name =\n    | unexpected end\n',
+  )
+})
+
+test('renderError cuts a long source line to a window when given a width', () => {
+  const long = 'alpha = 1, beta = 2, gamma = "three", delta = 4, epsilon = 5'
+  const out = renderError(
+    { heading: 'H', source: { line: 1, text: long, column: 31, length: 7 } },
+    { ...plain, width: 24 },
+  )
+  assert.ok(out.includes('...'), out)
+  assert.ok(out.split('\n').every((line) => line.length <= 24), out)
+})
+
+test('renderError rejects an invalid source excerpt at the boundary', () => {
+  const source = (fields) => ({ heading: 'H', source: { line: 1, text: 'x', ...fields } })
+  assert.throws(() => renderError(source({ length: 3 }), plain), /source.length requires source.column/)
+  assert.throws(() => renderError(source({ line: -1 }), plain), /invalid source.line/)
+  assert.throws(() => renderError(source({ column: 1.5 }), plain), /invalid source.column/)
+  assert.throws(() => renderError(source({ line: undefined }), plain))
+})
+
 test('renderGithubAnnotations writes one workflow command per finding', () => {
   const input = {
     title: 'Lint',

@@ -9,7 +9,8 @@
 use runemark::{
     Align, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
     FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, Metric, NextStep,
-    RenderOptions, Report, ScopeNote, SymbolTheme, Table, Tone, Trend, Verdict, Vocabulary,
+    RenderOptions, Report, ScopeNote, SourceExcerpt, SymbolTheme, Table, Tone, Trend, Verdict,
+    Vocabulary,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -41,7 +42,13 @@ pub fn render_json(kind: &str, input: &str, options: &str) -> Result<String, Str
             };
             Ok(report.render_with_options(console, layout))
         }
-        "error" => Ok(error_from(parse(input, "error input")?).render(console)),
+        "error" => {
+            let layout = match options.width {
+                Some(width) => RenderOptions::new().with_width(width as usize),
+                None => RenderOptions::default(),
+            };
+            Ok(error_from(parse(input, "error input")?)?.render_with_options(console, layout))
+        }
         "diff" => Ok(diff_from(parse(input, "diff input")?)?.render(console)),
         "table" => Ok(table_from(parse(input, "table input")?)?.render(console)),
         "keyValues" => Ok(key_values_from(parse(input, "key-values input")?)?.render(console)),
@@ -381,14 +388,43 @@ fn location_from(input: LocationInput) -> Result<Location, String> {
 struct ErrorInput {
     heading: String,
     explanation: Option<String>,
+    source: Option<SourceInput>,
     remedy: Option<String>,
     commands: Option<Vec<String>>,
 }
 
-fn error_from(input: ErrorInput) -> ErrorBlock {
+#[derive(Deserialize)]
+struct SourceInput {
+    line: u32,
+    text: String,
+    column: Option<u32>,
+    length: Option<u32>,
+    note: Option<String>,
+}
+
+fn source_from(input: SourceInput) -> Result<SourceExcerpt, String> {
+    let mut excerpt = SourceExcerpt::new(input.line as usize, input.text);
+    match (input.column, input.length) {
+        (Some(column), length) => {
+            excerpt =
+                excerpt.with_span(column as usize, length.map_or(1, |length| length as usize));
+        }
+        (None, Some(_)) => return Err("source.length requires source.column".to_string()),
+        (None, None) => {}
+    }
+    if let Some(note) = input.note {
+        excerpt = excerpt.with_note(note);
+    }
+    Ok(excerpt)
+}
+
+fn error_from(input: ErrorInput) -> Result<ErrorBlock, String> {
     let mut block = ErrorBlock::new(input.heading);
     if let Some(explanation) = input.explanation {
         block = block.with_explanation(explanation);
+    }
+    if let Some(source) = input.source {
+        block = block.with_source(source_from(source)?);
     }
     if let Some(remedy) = input.remedy {
         block = block.with_remedy(remedy);
@@ -396,7 +432,7 @@ fn error_from(input: ErrorInput) -> ErrorBlock {
     for command in input.commands.unwrap_or_default() {
         block = block.add_command(command);
     }
-    block
+    Ok(block)
 }
 
 #[derive(Deserialize)]
