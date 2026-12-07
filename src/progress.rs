@@ -138,7 +138,12 @@ impl<W: Write + Send> ProgressSink for PlainProgress<W> {
 }
 
 /// A standard-error progress sink that selects an interactive bar when available.
-pub enum TerminalProgress {
+///
+/// The variant in use depends on the mode, the terminal and the `progress` feature, so the
+/// type is opaque: use [`TerminalProgress::is_interactive`] to ask which one you got.
+pub struct TerminalProgress(Inner);
+
+enum Inner {
     /// No visible progress output.
     Silent(SilentProgress),
     /// Line-oriented progress for a pipe or when the optional backend is disabled.
@@ -160,24 +165,24 @@ impl TerminalProgress {
     /// silently drop every notice. Such terminals get the plain lifecycle.
     pub fn stderr(mode: ProgressMode, console: Console, _is_terminal: bool) -> Self {
         if mode == ProgressMode::Never {
-            return Self::Silent(SilentProgress);
+            return Self(Inner::Silent(SilentProgress));
         }
 
         #[cfg(feature = "progress")]
         if mode.is_interactive(_is_terminal) && !indicatif::ProgressDrawTarget::stderr().is_hidden()
         {
-            return Self::Indicatif(IndicatifProgress::new(console));
+            return Self(Inner::Indicatif(IndicatifProgress::new(console)));
         }
 
-        Self::Plain(PlainProgress::new(console, std::io::stderr()))
+        Self(Inner::Plain(PlainProgress::new(console, std::io::stderr())))
     }
 
     /// Returns whether this sink renders an interactive progress bar.
     pub fn is_interactive(&self) -> bool {
-        match self {
-            Self::Silent(_) | Self::Plain(_) => false,
+        match &self.0 {
+            Inner::Silent(_) | Inner::Plain(_) => false,
             #[cfg(feature = "progress")]
-            Self::Indicatif(_) => true,
+            Inner::Indicatif(_) => true,
         }
     }
 }
@@ -186,38 +191,38 @@ impl crate::internal::sealed::Sealed for TerminalProgress {}
 
 impl ProgressSink for TerminalProgress {
     fn start(&self, total: u64, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.start(total, message),
-            Self::Plain(progress) => progress.start(total, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.start(total, message),
+            Inner::Plain(progress) => progress.start(total, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.start(total, message),
+            Inner::Indicatif(progress) => progress.start(total, message),
         }
     }
 
     fn advance(&self, position: u64, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.advance(position, message),
-            Self::Plain(progress) => progress.advance(position, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.advance(position, message),
+            Inner::Plain(progress) => progress.advance(position, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.advance(position, message),
+            Inner::Indicatif(progress) => progress.advance(position, message),
         }
     }
 
     fn notice(&self, tone: Tone, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.notice(tone, message),
-            Self::Plain(progress) => progress.notice(tone, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.notice(tone, message),
+            Inner::Plain(progress) => progress.notice(tone, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.notice(tone, message),
+            Inner::Indicatif(progress) => progress.notice(tone, message),
         }
     }
 
     fn finish(&self, verdict: Verdict, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.finish(verdict, message),
-            Self::Plain(progress) => progress.finish(verdict, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.finish(verdict, message),
+            Inner::Plain(progress) => progress.finish(verdict, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.finish(verdict, message),
+            Inner::Indicatif(progress) => progress.finish(verdict, message),
         }
     }
 }
