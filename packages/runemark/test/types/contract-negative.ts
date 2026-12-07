@@ -15,6 +15,7 @@ import {
   type ReportInput,
   RunemarkConsole,
   RunemarkProgress,
+  RunemarkTasks,
   type SourceExcerptInput,
   type SymbolTheme,
   type TableInput,
@@ -137,6 +138,12 @@ const _entryWithoutValue: KeyValuesInput = { entries: [{ key: 'k' }] }
 
 // @ts-expect-error The width of a rule is a number
 new RunemarkConsole().rule('40')
+
+// @ts-expect-error A step needs a label
+new RunemarkTasks().begin()
+
+// @ts-expect-error Unknown verdict
+new RunemarkTasks().finish('great')
 
 // @ts-expect-error A source excerpt needs its text
 const _sourceWithoutText: SourceExcerptInput = { line: 1 }

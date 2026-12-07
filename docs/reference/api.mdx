@@ -34,11 +34,13 @@ duplicate it.
 | `RunemarkConsole` | class | Semantic text: `render`, `renderVerdict`, `success` … and `write*` |
 | `RunemarkReport` | class | An immutable report from a `ReportInput`; `render(options)` |
 | `RunemarkProgress` | class | Progress lifecycle: `start`, `advance`, `notice`, `finish` |
+| `RunemarkTasks` | class | Named steps: `begin`, `finish`, `notice` |
 | `renderStatus` | function | One verdict line |
 | `renderReport` | function | Report from a `ReportInput` |
 | `renderError` | function | Error block from an `ErrorBlockInput` |
 | `renderDiff` | function | File changes from a `DiffInput` |
 | `createProgress` | function | A `RunemarkProgress` writing to stderr |
+| `createTasks` | function | A `RunemarkTasks` writing to stderr |
 | `Verdict`, `Tone` | constants | The accepted string literals |
 
 Options: `color` (`auto` \| `always` \| `never`), `symbols` (`unicode` \| `ascii`), `isTerminal`,

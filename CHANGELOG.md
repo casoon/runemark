@@ -9,6 +9,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Node:** `RunemarkTasks` and `createTasks` bring the step list (`TerminalTasks`) to
+  `@casoon/runemark`: `begin`, `finish` and `notice` on standard error, with the same `mode` and
+  options as `createProgress`.
 - **Node:** `renderError` takes a `source` (`SourceExcerptInput`) to show one source line with a
   caret underline and a note, and a `width` option that cuts a long line to a window around the
   span. The WebAssembly playground accepts the same input. Both are covered by parity fixtures.

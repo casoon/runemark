@@ -7,8 +7,10 @@ import {
   RunemarkConsole,
   RunemarkProgress,
   RunemarkReport,
+  RunemarkTasks,
   Verdict,
   createProgress,
+  createTasks,
   renderDiff,
   renderError,
   renderGithubAnnotations,
@@ -592,6 +594,46 @@ test('rule width must be an integer from 0 to 4294967295', () => {
   }
   assert.throws(() => console.rule('4'))
   assert.throws(() => console.rule())
+})
+
+// Tasks write to the process's stderr outside JavaScript, like progress.
+function tasksStderr(mode, extra = '') {
+  const loader = fileURLToPath(new URL('../index.cjs', import.meta.url))
+  const script = `
+    const { createTasks } = require(${JSON.stringify(loader)})
+    const tasks = createTasks({ mode: ${JSON.stringify(mode)}, color: 'never', symbols: 'ascii', isTerminal: false })
+    tasks.begin('Build')
+    tasks.finish('passed', '3 crates')
+    tasks.begin('Test')
+    tasks.notice('warning', 'Flaky: retrying')
+    tasks.finish('failed', '2 failed')
+    tasks.begin('Deploy')
+    tasks.finish('skipped')
+    ${extra}
+  `
+  const child = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8' })
+  assert.equal(child.status, 0, child.stderr)
+  assert.equal(child.stdout, '')
+  return child.stderr
+}
+
+test('tasks write two lines per step to stderr, as the Rust plain sink does', () => {
+  assert.equal(
+    tasksStderr('always'),
+    'Build...\n[OK] Build (3 crates)\nTest...\nFlaky: retrying\n[FAIL] Test (2 failed)\nDeploy...\n[SKIP] Deploy\n',
+  )
+  assert.equal(tasksStderr('never'), '')
+})
+
+test('createTasks returns tasks and validates tone, verdict and mode', () => {
+  const tasks = createTasks({ mode: 'never', ...plain })
+  assert.ok(tasks instanceof RunemarkTasks)
+  tasks.begin('Task')
+  tasks.notice('info', 'Note')
+  tasks.finish('passed')
+  assert.throws(() => tasks.notice('critical', 'x'), /invalid tone: critical/)
+  assert.throws(() => tasks.finish('catastrophic', 'x'), /invalid verdict: catastrophic/)
+  assert.throws(() => new RunemarkTasks({ mode: 'sometimes' }), /invalid progress mode: sometimes/)
 })
 
 test('renderError shows a source excerpt with a caret underline and a note', () => {

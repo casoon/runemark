@@ -10,8 +10,9 @@ Consumers work with plain objects and strings, never with Rust types or builders
 ## Stable boundary
 
 - Classes `RunemarkConsole` (semantic text and `rule`), `RunemarkReport` (an immutable report) and
-  `RunemarkProgress` (a progress lifecycle), plus the helpers `renderStatus`, `renderReport`,
-  `renderError`, `renderDiff`, `renderTable`, `renderKeyValues`, `renderGithubAnnotations` and `createProgress`.
+  `RunemarkProgress` (a progress lifecycle), `RunemarkTasks` (a step list), plus the helpers
+  `renderStatus`, `renderReport`, `renderError`, `renderDiff`, `renderTable`, `renderKeyValues`,
+  `renderGithubAnnotations`, `createProgress` and `createTasks`.
 - Rendering returns strings; your code writes them. `write*` methods accept any object with a
   `write(text)` method.
 - The string literals in `index.d.ts` are the contract. The native binding validates tones,
@@ -59,7 +60,8 @@ consumer needs to render a report, not parity for its own sake.
 | `DiffBlock`, `FileChange`, `FileAction` | `renderDiff`, `DiffInput` | Supported |
 | `ProgressMode`, `TerminalProgress` | `RunemarkProgress`, `createProgress`, `mode` | Supported |
 | `PlainProgress`, `SilentProgress` | `mode: 'always'` and `mode: 'never'` | Covered by `mode`, types not exported |
-| `TaskSink`, `TerminalTasks`, `PlainTasks`, `SilentTasks` | n/a | Not supported yet: Rust-only step list |
+| `TaskSink`, `TerminalTasks` | `RunemarkTasks`, `createTasks`, `mode` | Supported |
+| `PlainTasks`, `SilentTasks` | `mode: 'always'` and `mode: 'never'` | Covered by `mode`, types not exported |
 | `ProgressSink` | n/a | Not supported: a Rust trait for custom sinks, JavaScript has no counterpart |
 | `TerminalProgress::is_interactive` | n/a | Not supported: Node passes `isTerminal` in and needs no answer back |
 | `Badge::quick_win`, `gained`, `lost` | `{ label: 'QUICK WIN', tone: 'success' }` | Not supported: presets for fixed labels, spell the label and tone out |

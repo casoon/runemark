@@ -262,6 +262,20 @@ export class RunemarkProgress {
   finish(verdict: Verdict, message: string): void
 }
 
+/**
+ * Named steps one after the other, such as build, test and deploy. Writes to stderr, with the
+ * same `mode` and options as `RunemarkProgress`: a live step in a terminal, two lines per step in
+ * a pipe or CI, nothing for `mode: 'never'`.
+ */
+export class RunemarkTasks {
+  constructor(options?: ProgressOptions)
+  /** Starts a step. Call `finish` before the next `begin`. */
+  begin(label: string): void
+  /** Closes the current step; a non-empty `detail` follows the label in parentheses. */
+  finish(verdict: Verdict, detail?: string): void
+  notice(tone: Tone, message: string): void
+}
+
 export const Verdict: Readonly<{
   Passed: 'passed'
   Warning: 'warning'
@@ -292,3 +306,4 @@ export function renderDiff(input: DiffInput, options?: ConsoleOptions): string
 export function renderTable(input: TableInput, options?: ConsoleOptions): string
 export function renderKeyValues(input: KeyValuesInput, options?: ConsoleOptions): string
 export function createProgress(options?: ProgressOptions): RunemarkProgress
+export function createTasks(options?: ProgressOptions): RunemarkTasks

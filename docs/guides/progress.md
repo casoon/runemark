@@ -87,7 +87,18 @@ Test...
   `TerminalTasks::is_interactive` reports which one you got. Steps are announced as they start,
   so a list of pending steps is not shown.
 
-The Node package has no step list yet.
+In Node, `createTasks` (or `new RunemarkTasks`) takes the same options as `createProgress` and
+offers `begin(label)`, `finish(verdict, detail?)` and `notice(tone, message)`:
+
+```js
+const { createTasks } = require('@casoon/runemark')
+
+const tasks = createTasks({ mode: 'auto' })
+tasks.begin('Build')
+tasks.finish('passed', '3 crates')
+tasks.begin('Test')
+tasks.finish('failed', '2 failed')
+```
 
 ## Node
 

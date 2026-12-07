@@ -89,8 +89,24 @@ class RunemarkProgress {
   finish(verdict, message) { this.#native.finish(verdict, message) }
 }
 
+class RunemarkTasks {
+  #native
+
+  constructor(options = {}) {
+    this.#native = new native.NativeTasks(options)
+  }
+
+  begin(label) { this.#native.begin(label) }
+  finish(verdict, detail) { this.#native.finish(verdict, detail) }
+  notice(tone, message) { this.#native.notice(tone, message) }
+}
+
 function renderStatus(verdict, message, options = {}) {
   return new RunemarkConsole(options).renderVerdict(verdict, message)
+}
+
+function createTasks(options = {}) {
+  return new RunemarkTasks(options)
 }
 
 function renderReport(input, options = {}) {
@@ -125,9 +141,11 @@ module.exports = {
   RunemarkConsole,
   RunemarkProgress,
   RunemarkReport,
+  RunemarkTasks,
   Tone,
   Verdict,
   createProgress,
+  createTasks,
   renderDiff,
   renderError,
   renderGithubAnnotations,
