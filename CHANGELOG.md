@@ -9,6 +9,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Node:** `renderGithubAnnotations` and `RunemarkReport.renderGithubAnnotations` bring the GitHub
+  Actions annotations of `Report` to `@casoon/runemark`, with the `groups` option and parity
+  fixtures against the Rust renderer.
 - **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
   API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
   at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.

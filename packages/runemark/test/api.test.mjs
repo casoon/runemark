@@ -11,6 +11,7 @@ import {
   createProgress,
   renderDiff,
   renderError,
+  renderGithubAnnotations,
   renderKeyValues,
   renderReport,
   renderTable,
@@ -591,4 +592,52 @@ test('rule width must be an integer from 0 to 4294967295', () => {
   }
   assert.throws(() => console.rule('4'))
   assert.throws(() => console.rule())
+})
+
+test('renderGithubAnnotations writes one workflow command per finding', () => {
+  const input = {
+    title: 'Lint',
+    verdict: 'failed',
+    groups: [
+      {
+        title: 'Style',
+        findings: [
+          {
+            message: 'Unused import',
+            tone: 'error',
+            ruleId: 'no-unused',
+            location: { kind: 'file', value: 'src/main.rs', line: 3, column: 5 },
+          },
+          { message: 'Consider a rename', tone: 'info' },
+        ],
+      },
+    ],
+  }
+  const expected =
+    '::error file=src/main.rs,line=3,col=5,title=no-unused::Unused import\n' +
+    '::notice::Consider a rename\n'
+  assert.equal(renderGithubAnnotations(input), expected)
+  assert.equal(new RunemarkReport(input).renderGithubAnnotations(), expected)
+  assert.equal(
+    renderGithubAnnotations(input, { groups: true }),
+    `::group::Style\n${expected}::endgroup::\n`,
+  )
+})
+
+test('renderGithubAnnotations never injects a command or colour', () => {
+  const out = renderGithubAnnotations({
+    title: 'T',
+    verdict: 'failed',
+    groups: [
+      { title: 'G', findings: [{ message: 'a\n::error::injected \x1b[31m', tone: 'error' }] },
+    ],
+  })
+  assert.equal(out, '::error::a%0A::error::injected ^[[31m\n')
+})
+
+test('renderGithubAnnotations validates its input at the boundary', () => {
+  const report = { title: 'T', verdict: 'passed' }
+  assert.equal(renderGithubAnnotations(report), '')
+  assert.throws(() => renderGithubAnnotations({ ...report, verdict: 'maybe' }), /invalid verdict/)
+  assert.throws(() => renderGithubAnnotations(report, { groups: 'yes' }))
 })

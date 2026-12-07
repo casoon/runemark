@@ -70,6 +70,10 @@ class RunemarkReport {
   render(options = {}) {
     return this.#native.render(options)
   }
+
+  renderGithubAnnotations(options = {}) {
+    return this.#native.renderGithubAnnotations(options)
+  }
 }
 
 class RunemarkProgress {
@@ -91,6 +95,10 @@ function renderStatus(verdict, message, options = {}) {
 
 function renderReport(input, options = {}) {
   return new RunemarkReport(input).render(options)
+}
+
+function renderGithubAnnotations(input, options = {}) {
+  return new RunemarkReport(input).renderGithubAnnotations(options)
 }
 
 function renderError(input, options = {}) {
@@ -122,6 +130,7 @@ module.exports = {
   createProgress,
   renderDiff,
   renderError,
+  renderGithubAnnotations,
   renderKeyValues,
   renderReport,
   renderStatus,

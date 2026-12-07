@@ -26,6 +26,8 @@ fn the_playground_renders_every_node_parity_fixture_identically() {
             "renderTable" => "table",
             "renderKeyValues" => "keyValues",
             "rule" => "rule",
+            // CI output, not something the playground shows.
+            "renderGithubAnnotations" => continue,
             other => panic!("{}: unknown function {other}", path.display()),
         };
         let rendered = render_json(

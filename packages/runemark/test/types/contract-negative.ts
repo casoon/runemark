@@ -1,4 +1,5 @@
 import {
+  type AnnotationOptions,
   type CellInput,
   type ColorMode,
   type ColumnInput,
@@ -19,6 +20,7 @@ import {
   type Tone,
   type Verdict,
   type VocabularyInput,
+  renderGithubAnnotations,
 } from '../..'
 
 // @ts-expect-error Invalid color mode literal
@@ -134,3 +136,9 @@ const _entryWithoutValue: KeyValuesInput = { entries: [{ key: 'k' }] }
 
 // @ts-expect-error The width of a rule is a number
 new RunemarkConsole().rule('40')
+
+// @ts-expect-error Annotations have no colour option
+renderGithubAnnotations({ title: 'T', verdict: 'passed' }, { color: 'never' })
+
+// @ts-expect-error `groups` is a boolean
+const _annotationGroups: AnnotationOptions = { groups: 'yes' }

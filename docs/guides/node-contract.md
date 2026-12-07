@@ -11,7 +11,7 @@ Consumers work with plain objects and strings, never with Rust types or builders
 
 - Classes `RunemarkConsole` (semantic text and `rule`), `RunemarkReport` (an immutable report) and
   `RunemarkProgress` (a progress lifecycle), plus the helpers `renderStatus`, `renderReport`,
-  `renderError`, `renderDiff`, `renderTable`, `renderKeyValues` and `createProgress`.
+  `renderError`, `renderDiff`, `renderTable`, `renderKeyValues`, `renderGithubAnnotations` and `createProgress`.
 - Rendering returns strings; your code writes them. `write*` methods accept any object with a
   `write(text)` method.
 - The string literals in `index.d.ts` are the contract. The native binding validates tones,
@@ -69,7 +69,8 @@ consumer needs to render a report, not parity for its own sake.
 | `Table`, `Column`, `Cell`, `Align` | `renderTable`, `TableInput`, `ColumnInput`, `CellInput` (`align`, `tone`, `badge`) | Supported |
 | `KeyValues` | `renderKeyValues`, `KeyValuesInput` | Supported |
 | `Console::rule`, `Console::write_rule` | `RunemarkConsole.rule`, `writeRule` | Supported |
-| `AnnotationOptions`, `Report::write_github_annotations` | n/a | Not supported yet: Rust-only |
+| `AnnotationOptions`, `Report::render_github_annotations` | `renderGithubAnnotations`, `RunemarkReport.renderGithubAnnotations`, `AnnotationOptions` (`groups`) | Supported |
+| `Report::write_github_annotations` | n/a | Not supported: Node returns strings and your code writes them |
 | `Console::stdout`, `Console::stderr` | `stream: 'stdout' \| 'stderr'` | Supported |
 
 Nothing is marked planned. Open an issue if you need one of the unsupported items.

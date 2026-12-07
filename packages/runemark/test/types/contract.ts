@@ -1,4 +1,5 @@
 import {
+  type AnnotationOptions,
   type BadgeInput,
   type CellInput,
   type ColumnInput,
@@ -32,6 +33,7 @@ import {
   createProgress,
   renderDiff,
   renderError,
+  renderGithubAnnotations,
   renderKeyValues,
   renderReport,
   renderStatus,
@@ -147,6 +149,9 @@ const reportInput: ReportInput = {
 
 const report = new RunemarkReport(reportInput)
 const renderedReport: string = report.render(renderOpts)
+const annotationOpts: AnnotationOptions = { groups: true }
+const annotations: string = report.renderGithubAnnotations(annotationOpts)
+const annotationsNoOptions: string = renderGithubAnnotations(reportInput)
 
 // 5. Progress
 const progressOpts: ProgressOptions = {
