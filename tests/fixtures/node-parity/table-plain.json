@@ -1,0 +1,30 @@
+{
+  "function": "renderTable",
+  "input": {
+    "columns": [
+      {
+        "align": "right"
+      }
+    ],
+    "rows": [
+      [
+        "12",
+        "Inbox"
+      ],
+      [
+        "3",
+        "Archive",
+        "extra"
+      ],
+      [
+        "100"
+      ]
+    ]
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": " 12  Inbox\n  3  Archive  extra\n100\n"
+}

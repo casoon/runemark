@@ -1,0 +1,56 @@
+{
+  "function": "renderTable",
+  "input": {
+    "columns": [
+      {
+        "title": "Name"
+      },
+      {
+        "title": "Size",
+        "align": "right"
+      },
+      {
+        "title": "State",
+        "align": "left"
+      }
+    ],
+    "rows": [
+      [
+        "report.pdf",
+        "1.2 MB",
+        {
+          "text": "synced",
+          "tone": "success"
+        }
+      ],
+      [
+        "notes.md",
+        "4 KB",
+        {
+          "text": "conflict",
+          "tone": "error",
+          "badge": {
+            "label": "review",
+            "tone": "warning"
+          }
+        }
+      ],
+      [
+        "todo.txt",
+        "1 KB",
+        {
+          "text": "local",
+          "badge": {
+            "label": "new"
+          }
+        }
+      ]
+    ]
+  },
+  "options": {
+    "color": "always",
+    "symbols": "ascii",
+    "isTerminal": true
+  },
+  "expected": "\u001b[2mName\u001b[0m          \u001b[2mSize\u001b[0m  \u001b[2mState\u001b[0m\nreport.pdf  1.2 MB  \u001b[1;92msynced\u001b[0m\nnotes.md      4 KB  \u001b[1;91mconflict\u001b[0m \u001b[1;93m[review]\u001b[0m\ntodo.txt      1 KB  local \u001b[36m[new]\u001b[0m\n"
+}

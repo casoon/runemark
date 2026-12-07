@@ -17,9 +17,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use runemark::{
-    Badge, ColorMode, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock, FileAction,
-    FileChange, Finding, FindingGroup, Location, Metric, NextStep, RenderOptions, Report,
-    ScopeNote, SymbolTheme, Tone, Trend, Verdict, Vocabulary,
+    Align, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
+    FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, Metric, NextStep,
+    RenderOptions, Report, ScopeNote, SymbolTheme, Table, Tone, Trend, Verdict, Vocabulary,
 };
 
 /// Just enough JSON to write the fixtures without a dependency.
@@ -732,6 +732,265 @@ fn cases() -> Vec<Case> {
         });
     }
 
+    cases.extend(table_cases());
+    cases.extend(key_value_cases());
+    cases.extend(rule_cases());
+
+    cases
+}
+
+fn column_json(title: Option<&str>, align: Option<&str>) -> Json {
+    let mut fields = Vec::new();
+    if let Some(title) = title {
+        fields.push(("title", s(title)));
+    }
+    if let Some(align) = align {
+        fields.push(("align", s(align)));
+    }
+    obj(fields)
+}
+
+fn cell_json(text: &str, tone: Option<&str>, badge: Option<(&str, Option<&str>)>) -> Json {
+    let mut fields = vec![("text", s(text))];
+    if let Some(tone) = tone {
+        fields.push(("tone", s(tone)));
+    }
+    if let Some((label, tone)) = badge {
+        let mut badge = vec![("label", s(label))];
+        if let Some(tone) = tone {
+            badge.push(("tone", s(tone)));
+        }
+        fields.push(("badge", obj(badge)));
+    }
+    obj(fields)
+}
+
+fn table_cases() -> Vec<Case> {
+    let unicode = Opts {
+        unicode: true,
+        ..PLAIN
+    };
+    let colour = Opts {
+        colour: true,
+        ..PLAIN
+    };
+    let mut cases = Vec::new();
+
+    // Plain text, a right-aligned column without a declared title, and a short row.
+    let plain_table = Table::new()
+        .add_column(Column::new().with_align(Align::Right))
+        .add_row(["12", "Inbox"])
+        .add_row(["3", "Archive", "extra"])
+        .add_row(["100"]);
+    let plain_input = obj(vec![
+        ("columns", Json::Arr(vec![column_json(None, Some("right"))])),
+        (
+            "rows",
+            Json::Arr(vec![
+                strs(&["12", "Inbox"]),
+                strs(&["3", "Archive", "extra"]),
+                strs(&["100"]),
+            ]),
+        ),
+    ]);
+    cases.push(Case {
+        name: "table-plain",
+        function: "renderTable",
+        input: plain_input,
+        options: PLAIN.json(false),
+        expected: plain_table.render(PLAIN.console()),
+    });
+
+    // Header row, tones and badges; the same table plain, in colour and with Unicode symbols.
+    let rich_table = || {
+        Table::new()
+            .add_column(Column::new().with_title("Name"))
+            .add_column(Column::new().with_title("Size").with_align(Align::Right))
+            .add_column(Column::new().with_title("State"))
+            .add_row([
+                Cell::new("report.pdf"),
+                Cell::new("1.2 MB"),
+                Cell::new("synced").with_tone(Tone::Success),
+            ])
+            .add_row([
+                Cell::new("notes.md"),
+                Cell::new("4 KB"),
+                Cell::new("conflict")
+                    .with_tone(Tone::Error)
+                    .with_badge(Badge::new("review", Tone::Warning)),
+            ])
+            .add_row([
+                Cell::new("todo.txt"),
+                Cell::new("1 KB"),
+                Cell::new("local").with_badge(Badge::new("new", Tone::Info)),
+            ])
+    };
+    let rich_input = obj(vec![
+        (
+            "columns",
+            Json::Arr(vec![
+                column_json(Some("Name"), None),
+                column_json(Some("Size"), Some("right")),
+                column_json(Some("State"), Some("left")),
+            ]),
+        ),
+        (
+            "rows",
+            Json::Arr(vec![
+                Json::Arr(vec![
+                    s("report.pdf"),
+                    s("1.2 MB"),
+                    cell_json("synced", Some("success"), None),
+                ]),
+                Json::Arr(vec![
+                    s("notes.md"),
+                    s("4 KB"),
+                    cell_json("conflict", Some("error"), Some(("review", Some("warning")))),
+                ]),
+                Json::Arr(vec![
+                    s("todo.txt"),
+                    s("1 KB"),
+                    cell_json("local", None, Some(("new", None))),
+                ]),
+            ]),
+        ),
+    ]);
+    for (name, opts) in [
+        ("table-header-tones-badges", PLAIN),
+        ("table-header-tones-badges-colour", colour),
+        ("table-header-tones-badges-unicode", unicode),
+    ] {
+        cases.push(Case {
+            name,
+            function: "renderTable",
+            input: rich_input.clone(),
+            options: opts.json(false),
+            expected: rich_table().render(opts.console()),
+        });
+    }
+
+    // Wide characters line up by display width; control characters are neutralised.
+    let wide = Table::new()
+        .add_column(Column::new().with_title("Name"))
+        .add_column(Column::new().with_title("Count").with_align(Align::Right))
+        .add_row(["日本語", "3"])
+        .add_row(["emoji 🎉", "12"])
+        .add_row(["bad\x1b[31m\tname\nx", "1"]);
+    cases.push(Case {
+        name: "table-unicode-and-controls",
+        function: "renderTable",
+        input: obj(vec![
+            (
+                "columns",
+                Json::Arr(vec![
+                    column_json(Some("Name"), None),
+                    column_json(Some("Count"), Some("right")),
+                ]),
+            ),
+            (
+                "rows",
+                Json::Arr(vec![
+                    strs(&["日本語", "3"]),
+                    strs(&["emoji 🎉", "12"]),
+                    strs(&["bad\x1b[31m\tname\nx", "1"]),
+                ]),
+            ),
+        ]),
+        options: PLAIN.json(false),
+        expected: wide.render(PLAIN.console()),
+    });
+
+    // Rows without any column declaration, and an empty table.
+    cases.push(Case {
+        name: "table-empty",
+        function: "renderTable",
+        input: obj(vec![("rows", Json::Arr(vec![]))]),
+        options: PLAIN.json(false),
+        expected: Table::new().render(PLAIN.console()),
+    });
+
+    cases
+}
+
+fn key_value_cases() -> Vec<Case> {
+    let unicode = Opts {
+        unicode: true,
+        ..PLAIN
+    };
+    let colour = Opts {
+        colour: true,
+        ..PLAIN
+    };
+    let entry = |key: &str, value: &str, tone: Option<&str>| {
+        let mut fields = vec![("key", s(key)), ("value", s(value))];
+        if let Some(tone) = tone {
+            fields.push(("tone", s(tone)));
+        }
+        obj(fields)
+    };
+    let header = || {
+        KeyValues::new()
+            .add("Title", "Quarterly plan")
+            .add_toned("State", Tone::Success, "approved")
+            .add("Reviewer", "日本語 \x1b[0m\tsan")
+    };
+    let input = obj(vec![(
+        "entries",
+        Json::Arr(vec![
+            entry("Title", "Quarterly plan", None),
+            entry("State", "approved", Some("success")),
+            entry("Reviewer", "日本語 \x1b[0m\tsan", None),
+        ]),
+    )]);
+    let mut cases = Vec::new();
+    for (name, opts) in [
+        ("key-values-plain", PLAIN),
+        ("key-values-colour", colour),
+        ("key-values-unicode", unicode),
+    ] {
+        cases.push(Case {
+            name,
+            function: "renderKeyValues",
+            input: input.clone(),
+            options: opts.json(false),
+            expected: header().render(opts.console()),
+        });
+    }
+    cases.push(Case {
+        name: "key-values-empty",
+        function: "renderKeyValues",
+        input: obj(vec![("entries", Json::Arr(vec![]))]),
+        options: PLAIN.json(false),
+        expected: KeyValues::new().render(PLAIN.console()),
+    });
+    cases
+}
+
+fn rule_cases() -> Vec<Case> {
+    let unicode = Opts {
+        unicode: true,
+        ..PLAIN
+    };
+    let colour = Opts {
+        colour: true,
+        unicode: true,
+        ..PLAIN
+    };
+    let mut cases = Vec::new();
+    for (name, opts, width) in [
+        ("rule-ascii", PLAIN, 12),
+        ("rule-unicode", unicode, 12),
+        ("rule-colour", colour, 12),
+        ("rule-zero", PLAIN, 0),
+    ] {
+        cases.push(Case {
+            name,
+            function: "rule",
+            input: obj(vec![("width", Json::Num(width))]),
+            options: opts.json(false),
+            expected: opts.console().rule(width as usize),
+        });
+    }
     cases
 }
 

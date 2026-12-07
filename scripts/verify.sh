@@ -47,6 +47,16 @@ cargo package --locked
 section "Release metadata"
 node scripts/check-release-metadata.mjs
 
+# --- WebAssembly playground crate (job: wasm; needs Rust 1.88) ---------------
+section "Clippy and test WebAssembly crate"
+cargo clippy --manifest-path bindings/wasm/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path bindings/wasm/Cargo.toml
+if command -v rustup >/dev/null 2>&1 && rustup target list --installed | grep -q '^wasm32-unknown-unknown$'; then
+  cargo build --manifest-path bindings/wasm/Cargo.toml --target wasm32-unknown-unknown --release
+else
+  echo "skipped browser build: wasm32-unknown-unknown not installed (rustup target add wasm32-unknown-unknown)"
+fi
+
 # --- Node binding (job: node; needs Rust 1.88 and Node 20 or newer) --------
 if [ "$run_node" -eq 1 ]; then
   if command -v npm >/dev/null 2>&1; then

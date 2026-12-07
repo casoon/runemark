@@ -1,0 +1,12 @@
+{
+  "function": "rule",
+  "input": {
+    "width": 12
+  },
+  "options": {
+    "color": "always",
+    "symbols": "unicode",
+    "isTerminal": true
+  },
+  "expected": "\u001b[2m────────────\u001b[0m"
+}
