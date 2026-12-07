@@ -45,6 +45,22 @@ const { RunemarkConsole } = require('@casoon/runemark')
 | Rust (crate) | `1.85` | Edition 2024. One required dependency, `unicode-width`. |
 | Node.js | `20` | Node-API 8. CommonJS package with TypeScript declarations. |
 
+## Stability
+
+From `1.0.0`, the public Rust API, the Cargo features `progress` and `select`, and the Node contract
+(including report schema version `1`) stay compatible until `2.0.0`. Fixes and additions arrive in
+minor and patch releases; removing or renaming something, or changing what an existing input
+means, waits for a major release. The Node contract page lists what is public on the Node side.
+
+- **Sealed traits.** `ProgressSink` and `TaskSink` cannot be implemented outside the crate, so a
+  later minor release can add a method to either one.
+- **Opaque sinks.** `TerminalProgress` and `TerminalTasks` are structs; ask `is_interactive` rather
+  than matching on a variant.
+- **Minimum Rust version.** The crate builds with Rust `1.85`. The minimum is raised only in a
+  minor release, only when a dependency or a language feature needs it, and always with a changelog
+  entry. The Node binding builds with `1.88` and follows the same rule; it ships prebuilt, so
+  consumers of the npm package are not affected.
+
 ## Node platforms
 
 The npm package contains prebuilt native binaries. Each one is built and smoke-tested in CI before

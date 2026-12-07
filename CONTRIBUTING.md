@@ -104,6 +104,10 @@ boundaries:
    `packages/runemark/package-lock.json` (`npm install --package-lock-only`
    there), and date the release in `CHANGELOG.md`.
    `node scripts/check-release-metadata.mjs` checks that they agree.
+   From `1.0.0`, also run `cargo semver-checks --all-features` (`cargo install
+   cargo-semver-checks --locked`) against the previous release; a patch or
+   minor release must report no breaking change. Run it once before the tag,
+   not in every pull request.
 2. After merging to `main`, optionally run `gh workflow run release.yml --ref main`
    to build and smoke-test all native binaries before tagging (dry run, nothing
    is published).

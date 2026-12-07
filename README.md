@@ -365,6 +365,10 @@ Using runemark in your tool? Add it here with a pull request.
 
 ## Roadmap
 
+From `1.0.0` the public Rust API and the Node contract stay compatible until `2.0.0`, and the
+minimum Rust version (`1.85`) is raised only in a minor release, with a changelog entry. See
+[Stability](https://casoon.github.io/runemark/docs/getting-started/installation/#stability).
+
 The API is deliberately narrow, and additions are driven by real consumer needs
 rather than speculative abstractions. Planned work and known gaps are tracked as
 [open issues](https://github.com/casoon/runemark/issues).

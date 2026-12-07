@@ -2,25 +2,15 @@
 
 All notable changes to runemark are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and runemark follows
-[Semantic Versioning](https://semver.org/); below `1.0.0` a minor release may change
-existing behaviour, and such entries are marked `Breaking`.
+[Semantic Versioning](https://semver.org/); from `1.0.0` a breaking change needs a major release.
+Earlier minor releases could change existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-07
+
 ### Added
 
-- **Node:** `RunemarkTasks` and `createTasks` bring the step list (`TerminalTasks`) to
-  `@casoon/runemark`: `begin`, `finish` and `notice` on standard error, with the same `mode` and
-  options as `createProgress`.
-- **Node:** `renderError` takes a `source` (`SourceExcerptInput`) to show one source line with a
-  caret underline and a note, and a `width` option that cuts a long line to a window around the
-  span. The WebAssembly playground accepts the same input. Both are covered by parity fixtures.
-- **Node:** `renderGithubAnnotations` and `RunemarkReport.renderGithubAnnotations` bring the GitHub
-  Actions annotations of `Report` to `@casoon/runemark`, with the `groups` option and parity
-  fixtures against the Rust renderer.
-- **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
-  API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
-  at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.
 - **Docs:** the project site has a playground that runs the renderers in the browser, compiled to
   WebAssembly (`bindings/wasm`): editable JSON input for a report, table, key-values header, error
   block and file changes, with colour, symbol theme, width and detail level switches.
@@ -30,6 +20,18 @@ existing behaviour, and such entries are marked `Breaking`.
   `Table`, `KeyValues` and `Console::rule` to `@casoon/runemark`, with plain-object inputs
   (`TableInput`, `ColumnInput`, `CellInput`, `KeyValuesInput`), boundary validation and byte-for-byte
   parity fixtures against the Rust renderer.
+- **Node:** `renderGithubAnnotations` and `RunemarkReport.renderGithubAnnotations` bring the GitHub
+  Actions annotations of `Report` to `@casoon/runemark`, with the `groups` option and parity
+  fixtures against the Rust renderer.
+- **Node:** `renderError` takes a `source` (`SourceExcerptInput`) to show one source line with a
+  caret underline and a note, and a `width` option that cuts a long line to a window around the
+  span. The WebAssembly playground accepts the same input. Both are covered by parity fixtures.
+- **Node:** `RunemarkTasks` and `createTasks` bring the step list (`TerminalTasks`) to
+  `@casoon/runemark`: `begin`, `finish` and `notice` on standard error, with the same `mode` and
+  options as `createProgress`.
+- **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
+  API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
+  at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.
 
 ### Changed
 
@@ -40,6 +42,10 @@ existing behaviour, and such entries are marked `Breaking`.
   Which variant a sink uses depends on the mode, the terminal and the `progress` feature, so a
   `match` on it could break when another crate in the build enables the feature. Create one with
   `stderr` and ask `is_interactive`; both are unchanged.
+- **Stability:** `1.0.0` freezes the public Rust API, the features `progress` and `select`, and
+  the Node contract (report schema version `1`) until `2.0.0`. The minimum Rust version (`1.85`)
+  is raised only in a minor release and always with an entry here. Details:
+  [Stability](https://casoon.github.io/runemark/docs/getting-started/installation/#stability).
 
 ## [0.13.1] - 2026-12-05
 
