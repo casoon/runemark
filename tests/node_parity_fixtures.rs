@@ -17,9 +17,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use runemark::{
-    Align, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
-    FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, Metric, NextStep,
-    RenderOptions, Report, ScopeNote, SymbolTheme, Table, Tone, Trend, Verdict, Vocabulary,
+    Align, AnnotationOptions, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel,
+    DiffBlock, ErrorBlock, FileAction, FileChange, Finding, FindingGroup, KeyValues, Location,
+    Metric, NextStep, RenderOptions, Report, ScopeNote, SourceExcerpt, SymbolTheme, Table, Tone,
+    Trend, Verdict, Vocabulary,
 };
 
 /// Just enough JSON to write the fixtures without a dependency.
@@ -735,6 +736,8 @@ fn cases() -> Vec<Case> {
     cases.extend(table_cases());
     cases.extend(key_value_cases());
     cases.extend(rule_cases());
+    cases.extend(source_cases());
+    cases.extend(annotation_cases());
 
     cases
 }
@@ -991,6 +994,280 @@ fn rule_cases() -> Vec<Case> {
             expected: opts.console().rule(width as usize),
         });
     }
+    cases
+}
+
+fn source_cases() -> Vec<Case> {
+    let colour = Opts {
+        colour: true,
+        ..PLAIN
+    };
+    let unicode = Opts {
+        unicode: true,
+        ..PLAIN
+    };
+    let narrow = Opts {
+        width: Some(24),
+        ..PLAIN
+    };
+
+    let source =
+        |line: u64, text: &str, column: Option<u64>, length: Option<u64>, note: Option<&str>| {
+            let mut fields = vec![("line", Json::Num(line)), ("text", s(text))];
+            if let Some(column) = column {
+                fields.push(("column", Json::Num(column)));
+            }
+            if let Some(length) = length {
+                fields.push(("length", Json::Num(length)));
+            }
+            if let Some(note) = note {
+                fields.push(("note", s(note)));
+            }
+            obj(fields)
+        };
+    let input = |heading: &str, explanation: Option<&str>, source: Json, remedy: Option<&str>| {
+        let mut fields = vec![("heading", s(heading))];
+        if let Some(explanation) = explanation {
+            fields.push(("explanation", s(explanation)));
+        }
+        fields.push(("source", source));
+        if let Some(remedy) = remedy {
+            fields.push(("remedy", s(remedy)));
+        }
+        obj(fields)
+    };
+
+    let mut cases = Vec::new();
+
+    // A span with a note, between an explanation and a remedy, in each look.
+    let config = || {
+        ErrorBlock::new("Invalid config")
+            .with_explanation("runemark.toml could not be parsed.")
+            .with_source(
+                SourceExcerpt::new(12, "retries = \"three\"")
+                    .with_span(11, 7)
+                    .with_note("expected an integer"),
+            )
+            .with_remedy("Use a number.")
+    };
+    let config_input = input(
+        "Invalid config",
+        Some("runemark.toml could not be parsed."),
+        source(
+            12,
+            "retries = \"three\"",
+            Some(11),
+            Some(7),
+            Some("expected an integer"),
+        ),
+        Some("Use a number."),
+    );
+    for (name, opts) in [
+        ("error-source-span-note", PLAIN),
+        ("error-source-unicode", unicode),
+        ("error-source-colour", colour),
+    ] {
+        cases.push(Case {
+            name,
+            function: "renderError",
+            input: config_input.clone(),
+            options: opts.json(true),
+            expected: config().render_with_options(opts.console(), opts.layout()),
+        });
+    }
+
+    // A note without a span, a column without a length, and a column past the end.
+    for (name, column, length, note, text) in [
+        (
+            "error-source-note-only",
+            None,
+            None,
+            Some("unexpected end"),
+            "name = ",
+        ),
+        (
+            "error-source-column-only",
+            Some(6),
+            None,
+            None,
+            "name = value",
+        ),
+        (
+            "error-source-past-end",
+            Some(40),
+            Some(3),
+            Some("expected a value"),
+            "name =",
+        ),
+    ] {
+        let mut excerpt = SourceExcerpt::new(3, text);
+        if let Some(column) = column {
+            excerpt = excerpt.with_span(column as usize, length.unwrap_or(1) as usize);
+        }
+        if let Some(note) = note {
+            excerpt = excerpt.with_note(note);
+        }
+        cases.push(Case {
+            name,
+            function: "renderError",
+            input: input(
+                "Parse error",
+                None,
+                source(3, text, column, length, note),
+                None,
+            ),
+            options: PLAIN.json(true),
+            expected: ErrorBlock::new("Parse error")
+                .with_source(excerpt)
+                .render_with_options(PLAIN.console(), PLAIN.layout()),
+        });
+    }
+
+    // Wide characters are underlined by display width, and controls are neutralised.
+    let text = "名前 = \"日本語\"\t\x1b[31m";
+    cases.push(Case {
+        name: "error-source-wide-and-controls",
+        function: "renderError",
+        input: input(
+            "Bad value",
+            None,
+            source(7, text, Some(6), Some(5), Some("here")),
+            None,
+        ),
+        options: PLAIN.json(true),
+        expected: ErrorBlock::new("Bad value")
+            .with_source(
+                SourceExcerpt::new(7, text)
+                    .with_span(6, 5)
+                    .with_note("here"),
+            )
+            .render_with_options(PLAIN.console(), PLAIN.layout()),
+    });
+
+    // A long line is cut to a window around the span when a width is given.
+    let long = "alpha = 1, beta = 2, gamma = \"three\", delta = 4, epsilon = 5";
+    cases.push(Case {
+        name: "error-source-narrow-window",
+        function: "renderError",
+        input: input(
+            "Bad value",
+            None,
+            source(1, long, Some(31), Some(7), Some("a number")),
+            None,
+        ),
+        options: narrow.json(true),
+        expected: ErrorBlock::new("Bad value")
+            .with_source(
+                SourceExcerpt::new(1, long)
+                    .with_span(31, 7)
+                    .with_note("a number"),
+            )
+            .render_with_options(narrow.console(), narrow.layout()),
+    });
+    cases
+}
+
+fn annotation_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+
+    // The audit report: an error with a line, a warning with line and column.
+    let (input, report) = audit_report();
+    cases.push(Case {
+        name: "github-annotations-plain",
+        function: "renderGithubAnnotations",
+        input: input.clone(),
+        options: obj(vec![]),
+        expected: report.render_github_annotations(AnnotationOptions::new()),
+    });
+    cases.push(Case {
+        name: "github-annotations-groups",
+        function: "renderGithubAnnotations",
+        input,
+        options: obj(vec![("groups", Json::Bool(true))]),
+        expected: report.render_github_annotations(AnnotationOptions::new().with_groups(true)),
+    });
+
+    // Every tone, a remedy, a URL location, escaping and control characters.
+    let tricky =
+        Report::new("Escapes", Verdict::Failed)
+            .add_group(
+                FindingGroup::new("Group: with, 100% punctuation")
+                    .add_finding(
+                        Finding::new(
+                            Tone::Error,
+                            "100% broken: line one\nline two\r\nthree \x1b[31mred",
+                        )
+                        .with_rule_id("rule/a,b:c")
+                        .with_remedy("Run `fix`\nthen retry")
+                        .with_location(Location::file_line_col("src/a,b:c.rs", 3, 9)),
+                    )
+                    .add_finding(
+                        Finding::new(Tone::Info, "Visit the page").with_location(Location::Url(
+                            "https://example.com/a?x=1&y=2".to_string(),
+                        )),
+                    )
+                    .add_finding(Finding::new(Tone::Success, "Plain notice")),
+            )
+            .add_group(FindingGroup::new("Empty"));
+    let input = base(
+        "Escapes",
+        "failed",
+        vec![(
+            "groups",
+            Json::Arr(vec![
+                group_json(
+                    "Group: with, 100% punctuation",
+                    vec![],
+                    vec![
+                        obj(vec![
+                            (
+                                "message",
+                                s("100% broken: line one\nline two\r\nthree \x1b[31mred"),
+                            ),
+                            ("tone", s("error")),
+                            ("ruleId", s("rule/a,b:c")),
+                            ("remedy", s("Run `fix`\nthen retry")),
+                            ("location", file_json("src/a,b:c.rs", Some(3), Some(9))),
+                        ]),
+                        obj(vec![
+                            ("message", s("Visit the page")),
+                            ("tone", s("info")),
+                            ("location", url_json("https://example.com/a?x=1&y=2")),
+                        ]),
+                        obj(vec![("message", s("Plain notice")), ("tone", s("success"))]),
+                    ],
+                ),
+                group_json("Empty", vec![], vec![]),
+            ]),
+        )],
+    );
+    for (name, groups) in [
+        ("github-annotations-escaping", false),
+        ("github-annotations-escaping-groups", true),
+    ] {
+        cases.push(Case {
+            name,
+            function: "renderGithubAnnotations",
+            input: input.clone(),
+            options: if groups {
+                obj(vec![("groups", Json::Bool(true))])
+            } else {
+                obj(vec![])
+            },
+            expected: tricky
+                .render_github_annotations(AnnotationOptions::new().with_groups(groups)),
+        });
+    }
+
+    // A report without findings writes nothing.
+    cases.push(Case {
+        name: "github-annotations-empty",
+        function: "renderGithubAnnotations",
+        input: base("Clean", "passed", vec![]),
+        options: obj(vec![]),
+        expected: Report::new("Clean", Verdict::Passed)
+            .render_github_annotations(AnnotationOptions::new()),
+    });
     cases
 }
 

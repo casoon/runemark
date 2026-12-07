@@ -1,0 +1,20 @@
+{
+  "function": "renderError",
+  "input": {
+    "heading": "Bad value",
+    "source": {
+      "line": 1,
+      "text": "alpha = 1, beta = 2, gamma = \"three\", delta = 4, epsilon = 5",
+      "column": 31,
+      "length": 7,
+      "note": "a number"
+    }
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false,
+    "width": 24
+  },
+  "expected": "[FAIL] Bad value\n\n  1 | ... = \"three\", ...\n    |        ^^^^^^^ a number\n"
+}

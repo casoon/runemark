@@ -134,9 +134,27 @@ export interface ReportInput {
   maxCompactSamples?: number
 }
 
+export interface SourceExcerptInput {
+  /** The line number shown in the gutter. An integer from 0 to 4294967295. */
+  line: number
+  /** The text of that line. Control characters are neutralised and a tab becomes a space. */
+  text: string
+  /**
+   * The first underlined character, counted from 1 (0 counts as 1). An integer from 0 to
+   * 4294967295. Without it the line has no underline.
+   */
+  column?: number
+  /** How many characters are underlined, at least one caret is drawn. Defaults to 1; needs `column`. */
+  length?: number
+  /** A short message after the carets; without a `column` it stands alone under the line. */
+  note?: string
+}
+
 export interface ErrorBlockInput {
   heading: string
   explanation?: string
+  /** One source line with a caret underline, between the explanation and the remedy. */
+  source?: SourceExcerptInput
   remedy?: string
   commands?: string[]
 }
@@ -219,9 +237,20 @@ export class RunemarkConsole {
   writeRule(width: number, stream?: Writable): void
 }
 
+export interface AnnotationOptions {
+  /** Wraps the findings of each group in `::group::` and `::endgroup::`. Defaults to `false`. */
+  groups?: boolean
+}
+
 export class RunemarkReport {
   constructor(input: ReportInput)
   render(options?: RenderOptions): string
+  /**
+   * The findings as GitHub Actions `::error`, `::warning` and `::notice` commands, one per
+   * finding. Opt-in: `render` never emits them. Takes no colour or width options; the output
+   * never carries ANSI codes.
+   */
+  renderGithubAnnotations(options?: AnnotationOptions): string
 }
 
 export class RunemarkProgress {
@@ -267,7 +296,12 @@ export const Tone: Readonly<{
 
 export function renderStatus(verdict: Verdict, message: string, options?: ConsoleOptions): string
 export function renderReport(input: ReportInput, options?: RenderOptions): string
-export function renderError(input: ErrorBlockInput, options?: ConsoleOptions): string
+export function renderGithubAnnotations(
+  input: ReportInput,
+  options?: AnnotationOptions,
+): string
+/** `options.width` cuts a long source line to a window around the underlined span. */
+export function renderError(input: ErrorBlockInput, options?: RenderOptions): string
 export function renderDiff(input: DiffInput, options?: ConsoleOptions): string
 export function renderTable(input: TableInput, options?: ConsoleOptions): string
 export function renderKeyValues(input: KeyValuesInput, options?: ConsoleOptions): string

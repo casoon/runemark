@@ -1,4 +1,5 @@
 import {
+  type AnnotationOptions,
   type BadgeInput,
   type CellInput,
   type ColumnInput,
@@ -22,6 +23,7 @@ import {
   RunemarkReport,
   RunemarkTasks,
   type ScopeNoteInput,
+  type SourceExcerptInput,
   type SymbolTheme,
   type TableInput,
   Tone,
@@ -34,6 +36,7 @@ import {
   createTasks,
   renderDiff,
   renderError,
+  renderGithubAnnotations,
   renderKeyValues,
   renderReport,
   renderStatus,
@@ -149,6 +152,9 @@ const reportInput: ReportInput = {
 
 const report = new RunemarkReport(reportInput)
 const renderedReport: string = report.render(renderOpts)
+const annotationOpts: AnnotationOptions = { groups: true }
+const annotations: string = report.renderGithubAnnotations(annotationOpts)
+const annotationsNoOptions: string = renderGithubAnnotations(reportInput)
 
 // 5. Progress
 const progressOpts: ProgressOptions = {
@@ -182,6 +188,16 @@ const errorInput: ErrorBlockInput = {
   commands: ['npm install'],
 }
 const errorOut: string = renderError(errorInput, consoleOpts)
+
+const sourceInput: SourceExcerptInput = {
+  line: 12,
+  text: 'retries = "three"',
+  column: 11,
+  length: 7,
+  note: 'expected an integer',
+}
+const sourceOut: string = renderError({ heading: 'Invalid config', source: sourceInput }, renderOpts)
+const sourceMinimal: SourceExcerptInput = { line: 1, text: 'x' }
 
 const diffInput: DiffInput = {
   changes: [

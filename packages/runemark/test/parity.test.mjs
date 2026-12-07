@@ -7,6 +7,7 @@ import {
   RunemarkConsole,
   renderDiff,
   renderError,
+  renderGithubAnnotations,
   renderKeyValues,
   renderReport,
   renderTable,
@@ -22,6 +23,7 @@ const renderers = {
   renderDiff,
   renderTable,
   renderKeyValues,
+  renderGithubAnnotations,
   // `Console::rule`: the input holds the width, the options build the console.
   rule: (input, options) => new RunemarkConsole(options).rule(input.width),
 }

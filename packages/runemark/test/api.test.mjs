@@ -13,6 +13,7 @@ import {
   createTasks,
   renderDiff,
   renderError,
+  renderGithubAnnotations,
   renderKeyValues,
   renderReport,
   renderTable,
@@ -633,4 +634,88 @@ test('createTasks returns tasks and validates tone, verdict and mode', () => {
   assert.throws(() => tasks.notice('critical', 'x'), /invalid tone: critical/)
   assert.throws(() => tasks.finish('catastrophic', 'x'), /invalid verdict: catastrophic/)
   assert.throws(() => new RunemarkTasks({ mode: 'sometimes' }), /invalid progress mode: sometimes/)
+})
+
+test('renderError shows a source excerpt with a caret underline and a note', () => {
+  const input = {
+    heading: 'Invalid config',
+    explanation: 'runemark.toml could not be parsed.',
+    source: { line: 12, text: 'retries = "three"', column: 11, length: 7, note: 'expected an integer' },
+    remedy: 'Use a number.',
+  }
+  assert.equal(
+    renderError(input, plain),
+    '[FAIL] Invalid config\n  runemark.toml could not be parsed.\n\n' +
+      '  12 | retries = "three"\n     |           ^^^^^^^ expected an integer\n\n  Remedy: Use a number.\n',
+  )
+  assert.equal(
+    renderError({ heading: 'H', source: { line: 3, text: 'name =' , note: 'unexpected end' } }, plain),
+    '[FAIL] H\n\n  3 | name =\n    | unexpected end\n',
+  )
+})
+
+test('renderError cuts a long source line to a window when given a width', () => {
+  const long = 'alpha = 1, beta = 2, gamma = "three", delta = 4, epsilon = 5'
+  const out = renderError(
+    { heading: 'H', source: { line: 1, text: long, column: 31, length: 7 } },
+    { ...plain, width: 24 },
+  )
+  assert.ok(out.includes('...'), out)
+  assert.ok(out.split('\n').every((line) => line.length <= 24), out)
+})
+
+test('renderError rejects an invalid source excerpt at the boundary', () => {
+  const source = (fields) => ({ heading: 'H', source: { line: 1, text: 'x', ...fields } })
+  assert.throws(() => renderError(source({ length: 3 }), plain), /source.length requires source.column/)
+  assert.throws(() => renderError(source({ line: -1 }), plain), /invalid source.line/)
+  assert.throws(() => renderError(source({ column: 1.5 }), plain), /invalid source.column/)
+  assert.throws(() => renderError(source({ line: undefined }), plain))
+})
+
+test('renderGithubAnnotations writes one workflow command per finding', () => {
+  const input = {
+    title: 'Lint',
+    verdict: 'failed',
+    groups: [
+      {
+        title: 'Style',
+        findings: [
+          {
+            message: 'Unused import',
+            tone: 'error',
+            ruleId: 'no-unused',
+            location: { kind: 'file', value: 'src/main.rs', line: 3, column: 5 },
+          },
+          { message: 'Consider a rename', tone: 'info' },
+        ],
+      },
+    ],
+  }
+  const expected =
+    '::error file=src/main.rs,line=3,col=5,title=no-unused::Unused import\n' +
+    '::notice::Consider a rename\n'
+  assert.equal(renderGithubAnnotations(input), expected)
+  assert.equal(new RunemarkReport(input).renderGithubAnnotations(), expected)
+  assert.equal(
+    renderGithubAnnotations(input, { groups: true }),
+    `::group::Style\n${expected}::endgroup::\n`,
+  )
+})
+
+test('renderGithubAnnotations never injects a command or colour', () => {
+  const out = renderGithubAnnotations({
+    title: 'T',
+    verdict: 'failed',
+    groups: [
+      { title: 'G', findings: [{ message: 'a\n::error::injected \x1b[31m', tone: 'error' }] },
+    ],
+  })
+  assert.equal(out, '::error::a%0A::error::injected ^[[31m\n')
+})
+
+test('renderGithubAnnotations validates its input at the boundary', () => {
+  const report = { title: 'T', verdict: 'passed' }
+  assert.equal(renderGithubAnnotations(report), '')
+  assert.throws(() => renderGithubAnnotations({ ...report, verdict: 'maybe' }), /invalid verdict/)
+  assert.throws(() => renderGithubAnnotations(report, { groups: 'yes' }))
 })

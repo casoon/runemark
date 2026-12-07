@@ -12,6 +12,12 @@ existing behaviour, and such entries are marked `Breaking`.
 - **Node:** `RunemarkTasks` and `createTasks` bring the step list (`TerminalTasks`) to
   `@casoon/runemark`: `begin`, `finish` and `notice` on standard error, with the same `mode` and
   options as `createProgress`.
+- **Node:** `renderError` takes a `source` (`SourceExcerptInput`) to show one source line with a
+  caret underline and a note, and a `width` option that cuts a long line to a window around the
+  span. The WebAssembly playground accepts the same input. Both are covered by parity fixtures.
+- **Node:** `renderGithubAnnotations` and `RunemarkReport.renderGithubAnnotations` bring the GitHub
+  Actions annotations of `Report` to `@casoon/runemark`, with the `groups` option and parity
+  fixtures against the Rust renderer.
 - **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
   API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
   at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.
@@ -24,6 +30,16 @@ existing behaviour, and such entries are marked `Breaking`.
   `Table`, `KeyValues` and `Console::rule` to `@casoon/runemark`, with plain-object inputs
   (`TableInput`, `ColumnInput`, `CellInput`, `KeyValuesInput`), boundary validation and byte-for-byte
   parity fixtures against the Rust renderer.
+
+### Changed
+
+- **Breaking:** `ProgressSink` and `TaskSink` are sealed. The sinks in the crate stay the only
+  implementations, so a later release can add a method to either trait without breaking
+  anyone. Code that implemented one itself wraps a sink instead, or takes `&dyn ProgressSink`.
+- **Breaking:** `TerminalProgress` and `TerminalTasks` are opaque structs instead of public enums.
+  Which variant a sink uses depends on the mode, the terminal and the `progress` feature, so a
+  `match` on it could break when another crate in the build enables the feature. Create one with
+  `stderr` and ask `is_interactive`; both are unchanged.
 
 ## [0.13.1] - 2026-12-05
 

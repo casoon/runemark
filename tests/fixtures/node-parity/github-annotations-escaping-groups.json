@@ -1,0 +1,47 @@
+{
+  "function": "renderGithubAnnotations",
+  "input": {
+    "schemaVersion": 1,
+    "title": "Escapes",
+    "verdict": "failed",
+    "groups": [
+      {
+        "title": "Group: with, 100% punctuation",
+        "findings": [
+          {
+            "message": "100% broken: line one\nline two\r\nthree \u001b[31mred",
+            "tone": "error",
+            "ruleId": "rule/a,b:c",
+            "remedy": "Run `fix`\nthen retry",
+            "location": {
+              "kind": "file",
+              "value": "src/a,b:c.rs",
+              "line": 3,
+              "column": 9
+            }
+          },
+          {
+            "message": "Visit the page",
+            "tone": "info",
+            "location": {
+              "kind": "url",
+              "value": "https://example.com/a?x=1&y=2"
+            }
+          },
+          {
+            "message": "Plain notice",
+            "tone": "success"
+          }
+        ]
+      },
+      {
+        "title": "Empty",
+        "findings": []
+      }
+    ]
+  },
+  "options": {
+    "groups": true
+  },
+  "expected": "::group::Group: with, 100%25 punctuation\n::error file=src/a%2Cb%3Ac.rs,line=3,col=9,title=rule/a%2Cb%3Ac::100%25 broken: line one%0Aline two%0Athree ^[[31mred%0ARemedy: Run `fix`%0Athen retry\n::notice::Visit the page (https://example.com/a?x=1&y=2)\n::notice::Plain notice\n::endgroup::\n"
+}

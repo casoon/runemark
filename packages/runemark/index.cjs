@@ -70,6 +70,10 @@ class RunemarkReport {
   render(options = {}) {
     return this.#native.render(options)
   }
+
+  renderGithubAnnotations(options = {}) {
+    return this.#native.renderGithubAnnotations(options)
+  }
 }
 
 class RunemarkProgress {
@@ -109,6 +113,10 @@ function renderReport(input, options = {}) {
   return new RunemarkReport(input).render(options)
 }
 
+function renderGithubAnnotations(input, options = {}) {
+  return new RunemarkReport(input).renderGithubAnnotations(options)
+}
+
 function renderError(input, options = {}) {
   return native.renderError(input, options)
 }
@@ -140,6 +148,7 @@ module.exports = {
   createTasks,
   renderDiff,
   renderError,
+  renderGithubAnnotations,
   renderKeyValues,
   renderReport,
   renderStatus,

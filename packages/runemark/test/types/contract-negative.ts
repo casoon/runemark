@@ -1,4 +1,5 @@
 import {
+  type AnnotationOptions,
   type CellInput,
   type ColorMode,
   type ColumnInput,
@@ -15,11 +16,13 @@ import {
   RunemarkConsole,
   RunemarkProgress,
   RunemarkTasks,
+  type SourceExcerptInput,
   type SymbolTheme,
   type TableInput,
   type Tone,
   type Verdict,
   type VocabularyInput,
+  renderGithubAnnotations,
 } from '../..'
 
 // @ts-expect-error Invalid color mode literal
@@ -141,3 +144,15 @@ new RunemarkTasks().begin()
 
 // @ts-expect-error Unknown verdict
 new RunemarkTasks().finish('great')
+
+// @ts-expect-error A source excerpt needs its text
+const _sourceWithoutText: SourceExcerptInput = { line: 1 }
+
+// @ts-expect-error The line number is a number
+const _sourceLineString: SourceExcerptInput = { line: '1', text: 'x' }
+
+// @ts-expect-error Annotations have no colour option
+renderGithubAnnotations({ title: 'T', verdict: 'passed' }, { color: 'never' })
+
+// @ts-expect-error `groups` is a boolean
+const _annotationGroups: AnnotationOptions = { groups: 'yes' }
