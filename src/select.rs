@@ -12,10 +12,11 @@
 //! Rendering is available without the `select` feature — [`Menu::render`] is
 //! plain formatting. Only `Menu::run` needs the feature.
 //!
-//! The interactive path talks to the terminal directly: termios for raw mode,
-//! four escape sequences for drawing, and a small parser for the handful of
-//! keys a menu needs. That keeps the dependency to `libc` and makes the
-//! feature Unix-only — on other platforms `Menu::run` reports
+//! The interactive path talks to the terminal directly: termios on Unix and the
+//! console API on Windows for raw input, four escape sequences for drawing, and
+//! a small decoder for the handful of keys a menu needs. That keeps the
+//! dependencies to `libc` and `windows-sys`, each on its own platform. Where
+//! there is no backend or no terminal, `Menu::run` reports
 //! [`Outcome::Unavailable`] and the caller renders the list instead.
 
 use std::collections::BTreeSet;
@@ -579,7 +580,7 @@ struct Viewport {
 }
 
 impl Viewport {
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     pub(crate) const fn new(start: usize, height: usize) -> Self {
         Self {
             start,
@@ -589,20 +590,20 @@ impl Viewport {
         }
     }
 
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     pub(crate) const fn with_wrap(mut self, wrap: bool) -> Self {
         self.wrap = wrap;
         self
     }
 
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     pub(crate) const fn with_width(mut self, width: Option<usize>) -> Self {
         self.width = width;
         self
     }
 
     /// Whether `row` lands inside what this viewport draws of `rows` rows.
-    #[cfg(all(feature = "select", unix))]
+    #[cfg(all(feature = "select", any(unix, windows)))]
     pub(crate) fn shows(self, rows: usize, row: usize) -> bool {
         self.window(rows).contains(&row)
     }
@@ -794,7 +795,7 @@ impl Menu {
     }
 
     /// How many tabs there are, for the interactive path's arithmetic.
-    #[cfg(all(feature = "select", unix))]
+    #[cfg(all(feature = "select", any(unix, windows)))]
     fn tab_count(&self) -> usize {
         self.tabs().len()
     }
@@ -911,7 +912,7 @@ impl Menu {
 
     /// Columns a description may use beside its label, or `None` when it is
     /// dropped for lack of room.
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     fn description_room(&self, view: View<'_>, columns: usize) -> Option<usize> {
         let width = self
             .label_width(view)
@@ -920,13 +921,13 @@ impl Menu {
         (room >= MIN_DESCRIPTION).then_some(room)
     }
 
-    #[cfg(all(feature = "select", unix))]
+    #[cfg(all(feature = "select", any(unix, windows)))]
     fn wraps_descriptions(&self) -> bool {
         self.wrap_descriptions
     }
 
     /// Lines wrapping would add to the body at `columns`.
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     fn wrapped_extra_lines(&self, view: View<'_>, columns: usize) -> usize {
         let Some(room) = self.description_room(view, columns) else {
             return 0;
@@ -1021,7 +1022,7 @@ impl Menu {
     }
 
     /// The items a `query` matches, in the order they are drawn.
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     fn matching_items(&self, view: View<'_>) -> Vec<&Item> {
         self.body_rows(view)
             .into_iter()
@@ -1281,7 +1282,7 @@ impl Menu {
     }
 
     /// The body row showing item `index`, for keeping the cursor in view.
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     fn row_of_item(&self, index: usize, view: View<'_>) -> usize {
         self.body_rows(view)
             .iter()
@@ -1290,7 +1291,7 @@ impl Menu {
     }
 
     /// Body rows in total, for sizing a viewport.
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     fn body_height(&self, view: View<'_>) -> usize {
         // The "no matches" line occupies the body when nothing is left.
         self.body_rows(view)
@@ -1299,7 +1300,7 @@ impl Menu {
     }
 
     /// Lines the menu spends on anything but the body.
-    #[cfg(any(all(feature = "select", unix), test))]
+    #[cfg(any(all(feature = "select", any(unix, windows)), test))]
     fn chrome_height(&self, view: View<'_>, columns: Option<usize>) -> usize {
         let lines = usize::from(self.heading.is_some()) + usize::from(self.summary.is_some());
         // Whatever the heading block wrote, plus the blank line after it.
@@ -1331,18 +1332,25 @@ impl fmt::Display for Menu {
     }
 }
 
-#[cfg(all(feature = "select", unix))]
+#[cfg(all(feature = "select", any(unix, windows)))]
 mod interactive;
+// Key and escape sequences are shared; the keys also decode in tests everywhere.
+#[cfg(any(all(feature = "select", any(unix, windows)), test))]
+mod key;
+// The `SIGWINCH` watch has no Windows counterpart: a resize is a console input event.
 #[cfg(all(feature = "select", unix))]
 mod resize;
 #[cfg(all(feature = "select", unix))]
 mod terminal;
+#[cfg(all(feature = "select", windows))]
+#[path = "select/terminal_windows.rs"]
+mod terminal;
 
 /// Without a terminal backend the menu still exists; it just never takes over.
 ///
-/// The interactive path is Unix-only, so a caller can write one code path and
+/// The interactive path needs Unix or Windows, so a caller can write one code path and
 /// fall back to [`Menu::render`] on [`Outcome::Unavailable`] everywhere else.
-#[cfg(all(feature = "select", not(unix)))]
+#[cfg(all(feature = "select", not(any(unix, windows))))]
 impl Menu {
     /// Reports [`Outcome::Unavailable`]: there is no terminal backend here.
     pub fn run(

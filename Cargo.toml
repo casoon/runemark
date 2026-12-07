@@ -20,15 +20,15 @@ all-features = true
 
 [features]
 progress = ["dep:indicatif"]
-select = ["dep:libc"]
+select = ["dep:libc", "dep:windows-sys"]
 
 [dependencies]
 unicode-width = "0.2"
 indicatif = { version = "0.18", optional = true }
 
-# The interactive menu drives the terminal directly. Only a tty and termios are
-# needed, so the feature is Unix-only rather than carrying a cross-platform
-# terminal stack; elsewhere `Menu::run` reports `Outcome::Unavailable`.
+# The interactive menu drives the terminal directly: termios through libc on Unix,
+# the console API through windows-sys on Windows, rather than a cross-platform
+# terminal stack. Elsewhere `Menu::run` reports `Outcome::Unavailable`.
 # Menu::run only exists with the feature, so --all-targets must not try to
 # build this example without it.
 [[example]]
@@ -46,3 +46,6 @@ required-features = ["progress"]
 
 [target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", optional = true, features = ["Win32_Foundation", "Win32_System_Console"] }

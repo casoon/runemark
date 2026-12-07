@@ -13,43 +13,7 @@ use std::os::fd::AsRawFd;
 
 use super::resize::{self, Event, ResizeWatch};
 
-/// Escape sequences the menu writes. Kept together so they are easy to audit.
-pub mod escape {
-    pub const HIDE_CURSOR: &str = "\x1b[?25l";
-    pub const SHOW_CURSOR: &str = "\x1b[?25h";
-    pub const CLEAR_TO_END: &str = "\x1b[J";
-
-    /// Moves the cursor to the start of the line `lines` above.
-    pub fn move_up(lines: u16) -> String {
-        format!("\x1b[{lines}F")
-    }
-}
-
-/// A key the menu acts on. Anything else is deliberately not modelled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Key {
-    Up,
-    Down,
-    Left,
-    Right,
-    Home,
-    End,
-    PageUp,
-    PageDown,
-    /// Tab, and Shift-Tab as [`Key::BackTab`].
-    Tab,
-    BackTab,
-    Enter,
-    Escape,
-    Interrupt,
-    Backspace,
-    Char(char),
-    /// The terminal changed size. Carries nothing: the next frame reads the
-    /// size afresh.
-    Resize,
-    /// A recognised but unused key, or an escape sequence we skip.
-    Other,
-}
+pub use super::key::{Key, escape};
 
 /// Whether failing to open `/dev/tty` with `error` means there is no terminal.
 ///

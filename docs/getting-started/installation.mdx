@@ -19,7 +19,8 @@ cargo add runemark
 # with the live progress bar (adds indicatif)
 cargo add runemark --features progress
 
-# with the selection menu (Unix only) and confirmation prompts (adds libc)
+# with the selection menu (Unix and Windows) and confirmation prompts
+# (adds libc on Unix, windows-sys on Windows)
 cargo add runemark --features select
 ```
 

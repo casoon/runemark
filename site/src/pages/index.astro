@@ -238,7 +238,7 @@ process.stdout.write(renderReport({
       {
         icon: 'M',
         title: 'Menus when a prompt is not enough',
-        body: 'An optional grouped menu with filtering, tabs and multi-pick for Unix terminals. It redraws on resize and never blocks without a terminal.',
+        body: 'An optional grouped menu with filtering, tabs and multi-pick for Unix and Windows terminals. It redraws on resize and never blocks without a terminal.',
       },
       {
         icon: 'T',
@@ -265,7 +265,7 @@ process.stdout.write(renderReport({
       { icon: 'npm', name: 'Node package', category: `npm · Node ${nodeVersion}+ · types included`, href: 'https://www.npmjs.com/package/@casoon/runemark' },
       { icon: 'mac', name: 'macOS', category: 'Apple silicon · prebuilt' },
       { icon: 'lnx', name: 'Linux', category: 'x64 and arm64, glibc and musl · prebuilt' },
-      { icon: 'win', name: 'Windows', category: 'x64 · prebuilt; the menu is Unix-only' },
+      { icon: 'win', name: 'Windows', category: 'x64 · prebuilt' },
     ]}
   />
 
@@ -291,7 +291,7 @@ process.stdout.write(renderReport({
       },
       {
         q: 'Does runemark work on Windows?',
-        a: 'Semantic output, color policy, reports and progress do. The optional select menu talks to the terminal directly through termios and is Unix-only — on Windows it reports Outcome::Unavailable and the caller falls back to render().',
+        a: 'Semantic output, color policy, reports and progress do. The optional select menu talks to the terminal directly, through termios on Unix and the console API on Windows. Where there is no console it reports Outcome::Unavailable and the caller falls back to render().',
       },
       {
         q: 'How do I test the output of my CLI?',

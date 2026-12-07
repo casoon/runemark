@@ -9,6 +9,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
+  API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
+  at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.
 - **Docs:** the project site has a playground that runs the renderers in the browser, compiled to
   WebAssembly (`bindings/wasm`): editable JSON input for a report, table, key-values header, error
   block and file changes, with colour, symbol theme, width and detail level switches.

@@ -64,7 +64,7 @@ consumer needs to render a report, not parity for its own sake.
 | `Badge::quick_win`, `gained`, `lost` | `{ label: 'QUICK WIN', tone: 'success' }` | Not supported: presets for fixed labels, spell the label and tone out |
 | `format_osc8` | n/a | Not supported: low-level helper; reports emit links themselves, for allowed schemes only |
 | `testing::strip_ansi` | `color: 'never'` | Not supported: ask for plain output instead of stripping styled output |
-| `Menu`, `Item`, `Group`, `Hint`, `Layout`, `Outcome`, `Picked`, `SelectMode` | n/a | Not supported: Unix-only interactive terminal menu behind a Cargo feature, not rendering |
+| `Menu`, `Item`, `Group`, `Hint`, `Layout`, `Outcome`, `Picked`, `SelectMode` | n/a | Not supported: interactive terminal menu behind a Cargo feature, not rendering |
 | `Confirm`, `Challenge`, `Answer` | n/a | Not supported: interactive terminal prompts behind the `select` feature |
 | `Table`, `Column`, `Cell`, `Align` | `renderTable`, `TableInput`, `ColumnInput`, `CellInput` (`align`, `tone`, `badge`) | Supported |
 | `KeyValues` | `renderKeyValues`, `KeyValuesInput` | Supported |

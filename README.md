@@ -37,7 +37,7 @@ runemark is the shared presentation layer for those concerns:
 - Actionable error blocks, file-change previews, and clickable locations for
   compatible terminals.
 - Grouped, keyboard-driven selection with filtering, for tools that need a menu
-  rather than a prompt (Unix).
+  rather than a prompt (Unix and Windows).
 - Compact tables, key-value headers and horizontal rules for listings and detail
   views, aligned by display width.
 - Confirmation prompts (`select` feature): `y/N` or a typed code, which refuse to
@@ -258,10 +258,11 @@ progress.finish(Verdict::Passed, "Audit complete");
 The optional `select` feature adds a grouped menu. runemark owns the layout, the
 cursor and the key handling; the application owns what the entries are.
 
-It talks to the terminal directly — termios for raw mode, four escape sequences
-for drawing — so the only dependency is `libc` and the interactive path is
-Unix-only. Elsewhere `run` reports `Outcome::Unavailable`, which is the same
-fallback a pipeline takes, so callers need no `cfg`.
+It talks to the terminal directly — termios on Unix, the console API on Windows
+for raw input, and four escape sequences for drawing — so the only dependencies
+are `libc` and `windows-sys`, each on its own platform. Elsewhere, and without a
+console, `run` reports `Outcome::Unavailable`, which is the same fallback a
+pipeline takes, so callers need no `cfg`.
 
 ```rust
 use runemark::{ColorMode, Console, Group, Hint, Item, Menu, Outcome, SelectMode};
@@ -353,7 +354,7 @@ header ([guide](https://casoon.github.io/runemark/docs/guides/selection/)).
 | Compact human-readable report layout | Domain finding types and business rules |
 | Detail level conventions and next-step blocks | JSON, SARIF, Markdown, HTML, and other artifacts |
 | Line-oriented terminal presentation | Logging, tracing, free-text prompts, and full-screen TUIs |
-| Grouped interactive selection (`select`, Unix) | What the entries mean, how they are grouped and ordered |
+| Grouped interactive selection (`select`, Unix and Windows) | What the entries mean, how they are grouped and ordered |
 
 ## Used by
 
