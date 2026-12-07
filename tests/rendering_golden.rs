@@ -1,6 +1,7 @@
 use runemark::{
-    Badge, ColorMode, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock, FileAction,
-    FileChange, Finding, FindingGroup, Location, Metric, NextStep, Report, Tone, Trend, Verdict,
+    AnnotationOptions, Badge, ColorMode, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
+    FileAction, FileChange, Finding, FindingGroup, Location, Metric, NextStep, Report, Tone, Trend,
+    Verdict,
 };
 
 #[test]
@@ -185,4 +186,46 @@ fn public_renderers_neutralize_terminal_control_characters() {
                 .any(|ch| matches!(ch, '\x1b' | '\x07' | '\r'))
         );
     }
+}
+
+#[test]
+fn golden_github_annotations() {
+    let report = Report::new("Audit", Verdict::Failed)
+        .add_group(
+            FindingGroup::new("Security")
+                .add_finding(
+                    Finding::new(Tone::Error, "SQL injection")
+                        .with_rule_id("security/sql-injection")
+                        .with_remedy("Use a prepared statement")
+                        .with_location(Location::file_line_col("src/db.rs", 42, 7)),
+                )
+                .add_finding(
+                    Finding::new(Tone::Warning, "Secret, 100% sure: rotate\nnow")
+                        .with_location(Location::file("C:/repo/a,b.rs")),
+                ),
+        )
+        .add_group(FindingGroup::new("Empty"))
+        .add_group(
+            FindingGroup::new("Pages").add_finding(
+                Finding::new(Tone::Info, "Slow page")
+                    .with_location(Location::Url("https://example.com/a".into())),
+            ),
+        );
+
+    assert_eq!(
+        report.render_github_annotations(AnnotationOptions::new()),
+        "::error file=src/db.rs,line=42,col=7,title=security/sql-injection::SQL injection%0ARemedy: Use a prepared statement\n\
+         ::warning file=C%3A/repo/a%2Cb.rs::Secret, 100%25 sure: rotate%0Anow\n\
+         ::notice::Slow page (https://example.com/a)\n"
+    );
+    assert_eq!(
+        report.render_github_annotations(AnnotationOptions::new().with_groups(true)),
+        "::group::Security\n\
+         ::error file=src/db.rs,line=42,col=7,title=security/sql-injection::SQL injection%0ARemedy: Use a prepared statement\n\
+         ::warning file=C%3A/repo/a%2Cb.rs::Secret, 100%25 sure: rotate%0Anow\n\
+         ::endgroup::\n\
+         ::group::Pages\n\
+         ::notice::Slow page (https://example.com/a)\n\
+         ::endgroup::\n"
+    );
 }

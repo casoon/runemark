@@ -67,6 +67,7 @@ consumer needs to render a report, not parity for its own sake.
 | `Table`, `Column`, `Cell`, `Align` | `renderTable`, `TableInput`, `ColumnInput`, `CellInput` (`align`, `tone`, `badge`) | Supported |
 | `KeyValues` | `renderKeyValues`, `KeyValuesInput` | Supported |
 | `Console::rule`, `Console::write_rule` | `RunemarkConsole.rule`, `writeRule` | Supported |
+| `AnnotationOptions`, `Report::write_github_annotations` | n/a | Not supported yet: Rust-only |
 | `Console::stdout`, `Console::stderr` | `stream: 'stdout' \| 'stderr'` | Supported |
 
 Nothing is marked planned. Open an issue if you need one of the unsupported items.

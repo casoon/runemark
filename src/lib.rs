@@ -34,8 +34,8 @@ pub use key_value::KeyValues;
 pub use location::{Location, format_osc8};
 pub use progress::{PlainProgress, ProgressMode, ProgressSink, SilentProgress, TerminalProgress};
 pub use report::{
-    Badge, Confidence, DetailLevel, Finding, FindingGroup, Metric, NextStep, RenderOptions, Report,
-    ScopeNote, Trend, Vocabulary,
+    AnnotationOptions, Badge, Confidence, DetailLevel, Finding, FindingGroup, Metric, NextStep,
+    RenderOptions, Report, ScopeNote, Trend, Vocabulary,
 };
 pub use select::{Group, Hint, Item, Layout, Menu, Outcome, Picked, SelectMode};
 pub use table::{Align, Cell, Column, Table};
