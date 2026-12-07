@@ -22,6 +22,13 @@ existing behaviour, and such entries are marked `Breaking`.
   (`TableInput`, `ColumnInput`, `CellInput`, `KeyValuesInput`), boundary validation and byte-for-byte
   parity fixtures against the Rust renderer.
 
+### Changed
+
+- **Breaking:** `TerminalProgress` and `TerminalTasks` are opaque structs instead of public enums.
+  Which variant a sink uses depends on the mode, the terminal and the `progress` feature, so a
+  `match` on it could break when another crate in the build enables the feature. Create one with
+  `stderr` and ask `is_interactive`; both are unchanged.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added
