@@ -24,6 +24,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Changed
 
+- **Breaking:** `ProgressSink` and `TaskSink` are sealed. The sinks in the crate stay the only
+  implementations, so a later release can add a method to either trait without breaking
+  anyone. Code that implemented one itself wraps a sink instead, or takes `&dyn ProgressSink`.
 - **Breaking:** `TerminalProgress` and `TerminalTasks` are opaque structs instead of public enums.
   Which variant a sink uses depends on the mode, the terminal and the `progress` feature, so a
   `match` on it could break when another crate in the build enables the feature. Create one with

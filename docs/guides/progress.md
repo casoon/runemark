@@ -34,7 +34,9 @@ With the feature, `ProgressMode::Auto` shows a live bar in an interactive termin
 a compact, line-oriented lifecycle when output is redirected, so stdout stays clean for
 machine-readable results. Without the feature, `TerminalProgress` always uses that lifecycle (or
 nothing, for `ProgressMode::Never`). `PlainProgress` and `SilentProgress` implement the same
-`ProgressSink` trait and need no feature either.
+`ProgressSink` trait and need no feature either. The trait is sealed, so a function that accepts
+any sink takes `&dyn ProgressSink` or a generic bound, and an application that wants different
+behaviour wraps one of these.
 
 `TerminalProgress::is_interactive` reports which of the two a sink ended up being. That is not
 derivable from `ProgressMode`: `Auto` resolves against the stream the caller passed **and**

@@ -50,3 +50,8 @@ pub(crate) fn write_toned_suffix(
 pub(crate) fn single_line(text: &str) -> String {
     crate::color::sanitize_visible_text(text).replace(['\n', '\t'], " ")
 }
+
+/// Keeps the sink traits from being implemented outside the crate.
+pub(crate) mod sealed {
+    pub trait Sealed {}
+}

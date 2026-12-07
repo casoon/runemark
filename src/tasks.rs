@@ -31,7 +31,21 @@ use std::sync::Mutex;
 ///
 /// Updates are best-effort display events. A sink intentionally does not propagate
 /// I/O failures into the application's primary operation.
-pub trait TaskSink: Send + Sync {
+///
+/// The trait is sealed, like [`ProgressSink`](crate::ProgressSink): the sinks in this crate are
+/// its only implementations, which lets a later release add a method without breaking anyone.
+///
+/// ```compile_fail
+/// use runemark::{TaskSink, Tone, Verdict};
+///
+/// struct Mine;
+/// impl TaskSink for Mine {
+///     fn begin(&self, _: &str) {}
+///     fn notice(&self, _: Tone, _: &str) {}
+///     fn finish(&self, _: Verdict, _: &str) {}
+/// }
+/// ```
+pub trait TaskSink: crate::internal::sealed::Sealed + Send + Sync {
     /// Starts a step named `label`.
     ///
     /// Call [`TaskSink::finish`] before the next `begin`. A step that is never
@@ -60,6 +74,8 @@ fn step_text(label: &str, detail: &str) -> String {
 /// A task sink that deliberately emits no output.
 #[derive(Debug, Default)]
 pub struct SilentTasks;
+
+impl crate::internal::sealed::Sealed for SilentTasks {}
 
 impl TaskSink for SilentTasks {
     fn begin(&self, _: &str) {}
@@ -112,6 +128,8 @@ fn ellipsis(console: Console) -> &'static str {
         SymbolTheme::Ascii => "...",
     }
 }
+
+impl<W: Write + Send> crate::internal::sealed::Sealed for PlainTasks<W> {}
 
 impl<W: Write + Send> TaskSink for PlainTasks<W> {
     fn begin(&self, label: &str) {
@@ -190,6 +208,8 @@ impl TerminalTasks {
     }
 }
 
+impl crate::internal::sealed::Sealed for TerminalTasks {}
+
 impl TaskSink for TerminalTasks {
     fn begin(&self, label: &str) {
         match &self.0 {
@@ -250,6 +270,9 @@ impl IndicatifTasks {
         });
     }
 }
+
+#[cfg(feature = "progress")]
+impl crate::internal::sealed::Sealed for IndicatifTasks {}
 
 #[cfg(feature = "progress")]
 impl TaskSink for IndicatifTasks {
