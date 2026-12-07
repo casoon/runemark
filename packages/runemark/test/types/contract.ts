@@ -20,6 +20,7 @@ import {
   RunemarkConsole,
   RunemarkProgress,
   RunemarkReport,
+  RunemarkTasks,
   type ScopeNoteInput,
   type SymbolTheme,
   type TableInput,
@@ -30,6 +31,7 @@ import {
   type VocabularyInput,
   type Writable,
   createProgress,
+  createTasks,
   renderDiff,
   renderError,
   renderKeyValues,
@@ -161,6 +163,13 @@ progress.finish(Verdict.Passed, 'Done')
 
 const progressCreated = createProgress(progressOpts)
 progressCreated.start(1, 'Task')
+
+const tasks: RunemarkTasks = createTasks(progressOpts)
+tasks.begin('Build')
+tasks.finish(Verdict.Passed, '3 crates')
+tasks.begin('Test')
+tasks.notice(Tone.Warning, 'Flaky')
+tasks.finish(Verdict.Failed)
 
 // 6. Stateless helpers
 const statusOut: string = renderStatus(verdict, 'Ready', consoleOpts)

@@ -9,6 +9,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Node:** `RunemarkTasks` and `createTasks` bring the step list (`TerminalTasks`) to
+  `@casoon/runemark`: `begin`, `finish` and `notice` on standard error, with the same `mode` and
+  options as `createProgress`.
 - **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
   API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
   at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.

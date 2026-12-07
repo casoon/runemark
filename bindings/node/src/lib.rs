@@ -9,8 +9,8 @@ use napi_derive::napi;
 use runemark::{
     Align, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
     FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, NextStep, ProgressMode,
-    ProgressSink, RenderOptions, Report, ScopeNote, SymbolTheme, Table, TerminalProgress, Tone,
-    Verdict, Vocabulary,
+    ProgressSink, RenderOptions, Report, ScopeNote, SymbolTheme, Table, TaskSink, TerminalProgress,
+    TerminalTasks, Tone, Verdict, Vocabulary,
 };
 
 #[napi(object)]
@@ -239,29 +239,7 @@ pub struct NativeProgress {
 impl NativeProgress {
     #[napi(constructor)]
     pub fn new(options: Option<JsProgressOptions>) -> Result<Self> {
-        let options = options.unwrap_or(JsProgressOptions {
-            color: None,
-            symbols: None,
-            is_terminal: None,
-            mode: None,
-        });
-        let is_terminal = options
-            .is_terminal
-            .unwrap_or_else(|| std::io::IsTerminal::is_terminal(&std::io::stderr()));
-        let console = console_from_parts(
-            options.color.as_deref(),
-            options.symbols.as_deref(),
-            Some(is_terminal),
-            None,
-            None,
-        )?;
-        let mode = match options.mode.as_deref().unwrap_or("auto") {
-            "auto" => ProgressMode::Auto,
-            "always" => ProgressMode::Always,
-            "never" => ProgressMode::Never,
-            value => return Err(invalid_value("progress mode", value)),
-        };
-
+        let (mode, console, is_terminal) = progress_parts(options)?;
         Ok(Self {
             progress: TerminalProgress::stderr(mode, console, is_terminal),
         })
@@ -290,6 +268,68 @@ impl NativeProgress {
     #[napi]
     pub fn finish(&self, verdict: String, message: String) -> Result<()> {
         self.progress.finish(parse_verdict(&verdict)?, &message);
+        Ok(())
+    }
+}
+
+/// The mode, console and terminal answer that the stderr sinks are built from.
+fn progress_parts(options: Option<JsProgressOptions>) -> Result<(ProgressMode, Console, bool)> {
+    let options = options.unwrap_or(JsProgressOptions {
+        color: None,
+        symbols: None,
+        is_terminal: None,
+        mode: None,
+    });
+    let is_terminal = options
+        .is_terminal
+        .unwrap_or_else(|| std::io::IsTerminal::is_terminal(&std::io::stderr()));
+    let console = console_from_parts(
+        options.color.as_deref(),
+        options.symbols.as_deref(),
+        Some(is_terminal),
+        None,
+        None,
+    )?;
+    let mode = match options.mode.as_deref().unwrap_or("auto") {
+        "auto" => ProgressMode::Auto,
+        "always" => ProgressMode::Always,
+        "never" => ProgressMode::Never,
+        value => return Err(invalid_value("progress mode", value)),
+    };
+    Ok((mode, console, is_terminal))
+}
+
+/// Native state behind the public JavaScript `RunemarkTasks` facade.
+#[napi(js_name = "NativeTasks")]
+pub struct NativeTasks {
+    tasks: TerminalTasks,
+}
+
+#[napi]
+impl NativeTasks {
+    #[napi(constructor)]
+    pub fn new(options: Option<JsProgressOptions>) -> Result<Self> {
+        let (mode, console, is_terminal) = progress_parts(options)?;
+        Ok(Self {
+            tasks: TerminalTasks::stderr(mode, console, is_terminal),
+        })
+    }
+
+    #[napi]
+    pub fn begin(&self, label: String) {
+        self.tasks.begin(&label);
+    }
+
+    #[napi]
+    pub fn finish(&self, verdict: String, detail: Option<String>) -> Result<()> {
+        self.tasks
+            .finish(parse_verdict(&verdict)?, detail.as_deref().unwrap_or(""));
+        Ok(())
+    }
+
+    #[napi]
+    pub fn notice(&self, tone: String, message: String) -> Result<()> {
+        self.tasks.notice(parse_tone(&tone)?, &message);
         Ok(())
     }
 }
@@ -713,7 +753,10 @@ mod tests {
         assert_eq!(parse_verdict("passed").unwrap(), Verdict::Passed);
         assert_eq!(parse_verdict("warning").unwrap(), Verdict::Warning);
         assert_eq!(parse_verdict("failed").unwrap(), Verdict::Failed);
-        assert_eq!(parse_verdict("action-required").unwrap(), Verdict::ActionRequired);
+        assert_eq!(
+            parse_verdict("action-required").unwrap(),
+            Verdict::ActionRequired
+        );
         assert_eq!(parse_verdict("skipped").unwrap(), Verdict::Skipped);
         assert_eq!(parse_verdict("info").unwrap(), Verdict::Info);
 
@@ -918,7 +961,10 @@ mod tests {
         })
         .unwrap_err();
         assert_eq!(err.status, Status::InvalidArg);
-        assert!(err.to_string().contains("unsupported ReportInput schemaVersion"));
+        assert!(
+            err.to_string()
+                .contains("unsupported ReportInput schemaVersion")
+        );
 
         let report = report_from_input(JsReportInput {
             schema_version: Some(1.0),
