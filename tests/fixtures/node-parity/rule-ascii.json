@@ -1,0 +1,12 @@
+{
+  "function": "rule",
+  "input": {
+    "width": 12
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": "------------"
+}

@@ -11,7 +11,9 @@ import {
   createProgress,
   renderDiff,
   renderError,
+  renderKeyValues,
   renderReport,
+  renderTable,
 } from '../index.cjs'
 
 const plain = { color: 'never', symbols: 'ascii', isTerminal: false }
@@ -517,4 +519,76 @@ test('topIssuesThreshold defaults to 20, accepts a number and false turns it off
   assert.throws(() => render({ topIssuesThreshold: true }), /invalid topIssuesThreshold: true/)
   assert.throws(() => render({ topIssuesThreshold: -1 }), /invalid topIssuesThreshold: -1/)
   assert.throws(() => render({ topIssuesThreshold: 'many' }), /topIssuesThreshold/)
+})
+
+test('renderTable aligns columns and accepts plain strings or cell objects', () => {
+  assert.equal(
+    renderTable(
+      {
+        columns: [{ title: 'Name' }, { title: 'Size', align: 'right' }],
+        rows: [
+          ['a.txt', '1 KB'],
+          ['b.txt', { text: '12 KB', badge: { label: 'new' } }],
+        ],
+      },
+      plain,
+    ),
+    'Name          Size\na.txt         1 KB\nb.txt  12 KB [new]\n',
+  )
+  assert.equal(renderTable({ rows: [['a', 'b'], ['cc']] }, plain), 'a   b\ncc\n')
+  assert.equal(renderTable({ rows: [] }, plain), '')
+  assert.match(
+    renderTable({ rows: [[{ text: 'x', tone: 'error' }]] }, { color: 'always', isTerminal: true }),
+    /\x1b\[/,
+  )
+})
+
+test('renderTable rejects invalid align, tone and badge input at the boundary', () => {
+  assert.throws(
+    () => renderTable({ columns: [{ align: 'center' }], rows: [] }, plain),
+    /invalid align: center/,
+  )
+  assert.throws(
+    () => renderTable({ rows: [[{ text: 'x', tone: 'loud' }]] }, plain),
+    /invalid tone: loud/,
+  )
+  assert.throws(
+    () => renderTable({ rows: [[{ text: 'x', badge: { label: 'b', tone: 'loud' } }]] }, plain),
+    /invalid tone: loud/,
+  )
+  assert.throws(() => renderTable({ rows: [['x']] }, { stream: 'file' }), /invalid stream: file/)
+})
+
+test('renderKeyValues aligns values and validates tones', () => {
+  assert.equal(
+    renderKeyValues(
+      { entries: [{ key: 'Title', value: 'Plan' }, { key: 'Id', value: '7', tone: 'success' }] },
+      plain,
+    ),
+    'Title: Plan\nId:    7\n',
+  )
+  assert.equal(renderKeyValues({ entries: [] }, plain), '')
+  assert.throws(
+    () => renderKeyValues({ entries: [{ key: 'k', value: 'v', tone: 'loud' }] }, plain),
+    /invalid tone: loud/,
+  )
+})
+
+test('rule follows the symbol theme and writeRule appends a newline', () => {
+  assert.equal(new RunemarkConsole(plain).rule(5), '-----')
+  assert.equal(new RunemarkConsole({ ...plain, symbols: 'unicode' }).rule(3), '\u2500\u2500\u2500')
+  assert.equal(new RunemarkConsole(plain).rule(0), '')
+
+  const writes = []
+  new RunemarkConsole(plain).writeRule(4, { write: (value) => writes.push(value) })
+  assert.deepEqual(writes, ['----\n'])
+})
+
+test('rule width must be an integer from 0 to 4294967295', () => {
+  const console = new RunemarkConsole(plain)
+  for (const width of [-1, 1.5, 2 ** 32, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => console.rule(width), /invalid width/, String(width))
+  }
+  assert.throws(() => console.rule('4'))
+  assert.throws(() => console.rule())
 })

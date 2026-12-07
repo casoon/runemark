@@ -1,0 +1,26 @@
+{
+  "function": "renderKeyValues",
+  "input": {
+    "entries": [
+      {
+        "key": "Title",
+        "value": "Quarterly plan"
+      },
+      {
+        "key": "State",
+        "value": "approved",
+        "tone": "success"
+      },
+      {
+        "key": "Reviewer",
+        "value": "日本語 \u001b[0m\tsan"
+      }
+    ]
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": "Title:    Quarterly plan\nState:    approved\nReviewer: 日本語 ^[[0m san\n"
+}

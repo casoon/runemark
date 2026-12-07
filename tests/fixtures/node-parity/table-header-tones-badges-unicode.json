@@ -1,0 +1,56 @@
+{
+  "function": "renderTable",
+  "input": {
+    "columns": [
+      {
+        "title": "Name"
+      },
+      {
+        "title": "Size",
+        "align": "right"
+      },
+      {
+        "title": "State",
+        "align": "left"
+      }
+    ],
+    "rows": [
+      [
+        "report.pdf",
+        "1.2 MB",
+        {
+          "text": "synced",
+          "tone": "success"
+        }
+      ],
+      [
+        "notes.md",
+        "4 KB",
+        {
+          "text": "conflict",
+          "tone": "error",
+          "badge": {
+            "label": "review",
+            "tone": "warning"
+          }
+        }
+      ],
+      [
+        "todo.txt",
+        "1 KB",
+        {
+          "text": "local",
+          "badge": {
+            "label": "new"
+          }
+        }
+      ]
+    ]
+  },
+  "options": {
+    "color": "never",
+    "symbols": "unicode",
+    "isTerminal": false
+  },
+  "expected": "Name          Size  State\nreport.pdf  1.2 MB  synced\nnotes.md      4 KB  conflict [review]\ntodo.txt      1 KB  local [new]\n"
+}
