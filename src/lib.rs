@@ -21,6 +21,7 @@ pub mod location;
 pub mod progress;
 pub mod report;
 pub mod select;
+pub mod source_excerpt;
 pub mod table;
 pub mod testing;
 pub mod verdict;
@@ -38,6 +39,7 @@ pub use report::{
     RenderOptions, Report, ScopeNote, Trend, Vocabulary,
 };
 pub use select::{Group, Hint, Item, Layout, Menu, Outcome, Picked, SelectMode};
+pub use source_excerpt::SourceExcerpt;
 pub use table::{Align, Cell, Column, Table};
 pub use verdict::Verdict;
 

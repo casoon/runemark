@@ -23,6 +23,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Errors:** `SourceExcerpt` and `ErrorBlock::with_source` show one source line with a line number,
+  a caret underline and a note, aligned by display width and following the symbol theme.
+  `ErrorBlock::render_with_options` cuts a long line to a window around the span.
 - **CI output:** `Report::write_github_annotations` and `render_github_annotations` write a report's
   findings as GitHub Actions `::error`, `::warning` and `::notice` commands, optionally inside
   `::group::`, with the escaping the workflow command syntax requires (`AnnotationOptions`). Opt-in;
