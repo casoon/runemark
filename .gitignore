@@ -10,3 +10,6 @@ packages/runemark/SHA256SUMS
 /todo.md
 /plan/
 /.serena/
+
+# Built by `pnpm build:wasm` in site/; see bindings/wasm
+site/public/wasm/

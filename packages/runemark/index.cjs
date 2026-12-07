@@ -35,6 +35,10 @@ class RunemarkConsole {
     return this.#native.renderVerdict(verdict, message)
   }
 
+  rule(width) {
+    return this.#native.rule(width)
+  }
+
   title(message) { return this.render(Tone.Title, message) }
   muted(message) { return this.render(Tone.Muted, message) }
   info(message) { return this.render(Tone.Info, message) }
@@ -50,6 +54,10 @@ class RunemarkConsole {
   writeSuccess(message, stream) { this.write(Tone.Success, message, stream) }
   writeWarning(message, stream) { this.write(Tone.Warning, message, stream) }
   writeError(message, stream = process.stderr) { this.write(Tone.Error, message, stream) }
+
+  writeRule(width, stream = process.stdout) {
+    stream.write(`${this.rule(width)}\n`)
+  }
 }
 
 class RunemarkReport {
@@ -93,6 +101,14 @@ function renderDiff(input, options = {}) {
   return native.renderDiff(input, options)
 }
 
+function renderTable(input, options = {}) {
+  return native.renderTable(input, options)
+}
+
+function renderKeyValues(input, options = {}) {
+  return native.renderKeyValues(input, options)
+}
+
 function createProgress(options = {}) {
   return new RunemarkProgress(options)
 }
@@ -106,6 +122,8 @@ module.exports = {
   createProgress,
   renderDiff,
   renderError,
+  renderKeyValues,
   renderReport,
   renderStatus,
+  renderTable,
 }

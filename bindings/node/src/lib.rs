@@ -7,9 +7,10 @@
 use napi::{Either, Error, Result, Status};
 use napi_derive::napi;
 use runemark::{
-    Badge, ColorMode, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock, FileAction,
-    FileChange, Finding, FindingGroup, Location, NextStep, ProgressMode, ProgressSink,
-    RenderOptions, Report, ScopeNote, SymbolTheme, TerminalProgress, Tone, Verdict, Vocabulary,
+    Align, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
+    FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, NextStep, ProgressMode,
+    ProgressSink, RenderOptions, Report, ScopeNote, SymbolTheme, Table, TerminalProgress, Tone,
+    Verdict, Vocabulary,
 };
 
 #[napi(object)]
@@ -137,6 +138,37 @@ pub struct JsDiffInput {
 }
 
 #[napi(object)]
+pub struct JsColumn {
+    pub title: Option<String>,
+    pub align: Option<String>,
+}
+
+#[napi(object)]
+pub struct JsCell {
+    pub text: String,
+    pub tone: Option<String>,
+    pub badge: Option<JsBadge>,
+}
+
+#[napi(object)]
+pub struct JsTableInput {
+    pub columns: Option<Vec<JsColumn>>,
+    pub rows: Vec<Vec<Either<String, JsCell>>>,
+}
+
+#[napi(object)]
+pub struct JsKeyValueEntry {
+    pub key: String,
+    pub value: String,
+    pub tone: Option<String>,
+}
+
+#[napi(object)]
+pub struct JsKeyValuesInput {
+    pub entries: Vec<JsKeyValueEntry>,
+}
+
+#[napi(object)]
 pub struct JsProgressOptions {
     pub color: Option<String>,
     pub symbols: Option<String>,
@@ -167,6 +199,11 @@ impl NativeConsole {
     #[napi]
     pub fn render_verdict(&self, verdict: String, message: String) -> Result<String> {
         Ok(parse_verdict(&verdict)?.render(self.console, &message))
+    }
+
+    #[napi]
+    pub fn rule(&self, width: f64) -> Result<String> {
+        Ok(self.console.rule(to_u32("width", width)? as usize))
     }
 }
 
@@ -283,6 +320,68 @@ pub fn render_diff(input: JsDiffInput, options: Option<JsConsoleOptions>) -> Res
         block = block.add_change(file_change);
     }
     Ok(block.render(console_from_options(options)?))
+}
+
+#[napi]
+pub fn render_table(input: JsTableInput, options: Option<JsConsoleOptions>) -> Result<String> {
+    let mut table = Table::new();
+    for column in input.columns.unwrap_or_default() {
+        let mut declared = Column::new().with_align(parse_align(column.align.as_deref())?);
+        if let Some(title) = column.title {
+            declared = declared.with_title(title);
+        }
+        table = table.add_column(declared);
+    }
+    for row in input.rows {
+        let cells = row
+            .into_iter()
+            .map(cell_from_input)
+            .collect::<Result<Vec<Cell>>>()?;
+        table = table.add_row(cells);
+    }
+    Ok(table.render(console_from_options(options)?))
+}
+
+#[napi]
+pub fn render_key_values(
+    input: JsKeyValuesInput,
+    options: Option<JsConsoleOptions>,
+) -> Result<String> {
+    let mut pairs = KeyValues::new();
+    for entry in input.entries {
+        pairs = match entry.tone {
+            Some(tone) => pairs.add_toned(entry.key, parse_tone(&tone)?, entry.value),
+            None => pairs.add(entry.key, entry.value),
+        };
+    }
+    Ok(pairs.render(console_from_options(options)?))
+}
+
+fn cell_from_input(input: Either<String, JsCell>) -> Result<Cell> {
+    match input {
+        Either::A(text) => Ok(Cell::new(text)),
+        Either::B(input) => {
+            let mut cell = Cell::new(input.text);
+            if let Some(tone) = input.tone {
+                cell = cell.with_tone(parse_tone(&tone)?);
+            }
+            if let Some(badge) = input.badge {
+                cell = cell.with_badge(Badge::new(
+                    badge.label,
+                    parse_tone(badge.tone.as_deref().unwrap_or("info"))?,
+                ));
+            }
+            Ok(cell)
+        }
+    }
+}
+
+fn parse_align(value: Option<&str>) -> Result<Align> {
+    match value {
+        None | Some("left") => Ok(Align::Left),
+        Some("right") => Ok(Align::Right),
+        Some(value) => Err(invalid_value("align", value)),
+    }
 }
 
 fn console_from_options(options: Option<JsConsoleOptions>) -> Result<Console> {
@@ -643,6 +742,72 @@ mod tests {
 
         let err = parse_file_action("copied").unwrap_err();
         assert_eq!(err.status, Status::InvalidArg);
+    }
+
+    #[test]
+    fn test_parse_align() {
+        assert_eq!(parse_align(None).unwrap(), Align::Left);
+        assert_eq!(parse_align(Some("left")).unwrap(), Align::Left);
+        assert_eq!(parse_align(Some("right")).unwrap(), Align::Right);
+        let err = parse_align(Some("center")).unwrap_err();
+        assert_eq!(err.status, Status::InvalidArg);
+        assert!(err.reason.contains("invalid align: center"));
+    }
+
+    #[test]
+    fn test_cell_from_input() {
+        let plain = cell_from_input(Either::A("a".into())).unwrap();
+        assert_eq!(plain, Cell::new("a"));
+
+        let full = cell_from_input(Either::B(JsCell {
+            text: "b".into(),
+            tone: Some("success".into()),
+            badge: Some(JsBadge {
+                label: "locked".into(),
+                tone: None,
+            }),
+        }))
+        .unwrap();
+        assert_eq!(
+            full,
+            Cell::new("b")
+                .with_tone(Tone::Success)
+                .with_badge(Badge::new("locked", Tone::Info))
+        );
+
+        let bad_tone = cell_from_input(Either::B(JsCell {
+            text: "c".into(),
+            tone: Some("loud".into()),
+            badge: None,
+        }));
+        assert!(bad_tone.is_err());
+        let bad_badge = cell_from_input(Either::B(JsCell {
+            text: "c".into(),
+            tone: None,
+            badge: Some(JsBadge {
+                label: "x".into(),
+                tone: Some("loud".into()),
+            }),
+        }));
+        assert!(bad_badge.is_err());
+    }
+
+    #[test]
+    fn test_rule_width_is_validated() {
+        let console = NativeConsole::new(Some(JsConsoleOptions {
+            color: Some("never".into()),
+            symbols: Some("ascii".into()),
+            is_terminal: Some(false),
+            stream: None,
+            hyperlinks: None,
+        }))
+        .unwrap();
+        assert_eq!(console.rule(3.0).unwrap(), "---");
+        assert_eq!(console.rule(0.0).unwrap(), "");
+        assert!(console.rule(-1.0).is_err());
+        assert!(console.rule(1.5).is_err());
+        assert!(console.rule(f64::from(u32::MAX) + 1.0).is_err());
+        assert!(console.rule(f64::NAN).is_err());
     }
 
     #[test]

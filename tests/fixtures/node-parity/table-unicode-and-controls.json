@@ -1,0 +1,34 @@
+{
+  "function": "renderTable",
+  "input": {
+    "columns": [
+      {
+        "title": "Name"
+      },
+      {
+        "title": "Count",
+        "align": "right"
+      }
+    ],
+    "rows": [
+      [
+        "日本語",
+        "3"
+      ],
+      [
+        "emoji 🎉",
+        "12"
+      ],
+      [
+        "bad\u001b[31m\tname\nx",
+        "1"
+      ]
+    ]
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": "Name              Count\n日本語                3\nemoji 🎉             12\nbad^[[31m name x      1\n"
+}

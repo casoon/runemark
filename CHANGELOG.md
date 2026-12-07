@@ -7,6 +7,18 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+### Added
+
+- **Docs:** the project site has a playground that runs the renderers in the browser, compiled to
+  WebAssembly (`bindings/wasm`): editable JSON input for a report, table, key-values header, error
+  block and file changes, with colour, symbol theme, width and detail level switches.
+- **Node:** prebuilt binaries for Intel macOS (`darwin-x64`) and Windows on Arm
+  (`win32-arm64-msvc`), so the package installs on those platforms without a Rust toolchain.
+- **Node:** `renderTable`, `renderKeyValues`, `RunemarkConsole.rule` and `writeRule` bring
+  `Table`, `KeyValues` and `Console::rule` to `@casoon/runemark`, with plain-object inputs
+  (`TableInput`, `ColumnInput`, `CellInput`, `KeyValuesInput`), boundary validation and byte-for-byte
+  parity fixtures against the Rust renderer.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added
