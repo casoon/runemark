@@ -35,7 +35,23 @@ impl ProgressMode {
 ///
 /// Progress updates are best-effort display events. A sink intentionally does
 /// not propagate I/O failures into the application's primary operation.
-pub trait ProgressSink: Send + Sync {
+///
+/// The trait is sealed: the sinks in this crate are its only implementations, which lets a
+/// later release add a method without breaking anyone. Take `&dyn ProgressSink` or a generic
+/// bound to accept any of them, and wrap one to add behaviour.
+///
+/// ```compile_fail
+/// use runemark::{ProgressSink, Tone, Verdict};
+///
+/// struct Mine;
+/// impl ProgressSink for Mine {
+///     fn start(&self, _: u64, _: &str) {}
+///     fn advance(&self, _: u64, _: &str) {}
+///     fn notice(&self, _: Tone, _: &str) {}
+///     fn finish(&self, _: Verdict, _: &str) {}
+/// }
+/// ```
+pub trait ProgressSink: crate::internal::sealed::Sealed + Send + Sync {
     /// Announces the start of an operation with its expected total work units.
     fn start(&self, total: u64, message: &str);
 
@@ -52,6 +68,8 @@ pub trait ProgressSink: Send + Sync {
 /// A progress sink that deliberately emits no output.
 #[derive(Debug, Default)]
 pub struct SilentProgress;
+
+impl crate::internal::sealed::Sealed for SilentProgress {}
 
 impl ProgressSink for SilentProgress {
     fn start(&self, _: u64, _: &str) {}
@@ -88,6 +106,8 @@ impl<W> PlainProgress<W> {
     }
 }
 
+impl<W: Write + Send> crate::internal::sealed::Sealed for PlainProgress<W> {}
+
 impl<W: Write + Send> ProgressSink for PlainProgress<W> {
     fn start(&self, total: u64, message: &str) {
         let Ok(mut writer) = self.writer.lock() else {
@@ -118,7 +138,12 @@ impl<W: Write + Send> ProgressSink for PlainProgress<W> {
 }
 
 /// A standard-error progress sink that selects an interactive bar when available.
-pub enum TerminalProgress {
+///
+/// The variant in use depends on the mode, the terminal and the `progress` feature, so the
+/// type is opaque: use [`TerminalProgress::is_interactive`] to ask which one you got.
+pub struct TerminalProgress(Inner);
+
+enum Inner {
     /// No visible progress output.
     Silent(SilentProgress),
     /// Line-oriented progress for a pipe or when the optional backend is disabled.
@@ -140,62 +165,64 @@ impl TerminalProgress {
     /// silently drop every notice. Such terminals get the plain lifecycle.
     pub fn stderr(mode: ProgressMode, console: Console, _is_terminal: bool) -> Self {
         if mode == ProgressMode::Never {
-            return Self::Silent(SilentProgress);
+            return Self(Inner::Silent(SilentProgress));
         }
 
         #[cfg(feature = "progress")]
         if mode.is_interactive(_is_terminal) && !indicatif::ProgressDrawTarget::stderr().is_hidden()
         {
-            return Self::Indicatif(IndicatifProgress::new(console));
+            return Self(Inner::Indicatif(IndicatifProgress::new(console)));
         }
 
-        Self::Plain(PlainProgress::new(console, std::io::stderr()))
+        Self(Inner::Plain(PlainProgress::new(console, std::io::stderr())))
     }
 
     /// Returns whether this sink renders an interactive progress bar.
     pub fn is_interactive(&self) -> bool {
-        match self {
-            Self::Silent(_) | Self::Plain(_) => false,
+        match &self.0 {
+            Inner::Silent(_) | Inner::Plain(_) => false,
             #[cfg(feature = "progress")]
-            Self::Indicatif(_) => true,
+            Inner::Indicatif(_) => true,
         }
     }
 }
 
+impl crate::internal::sealed::Sealed for TerminalProgress {}
+
 impl ProgressSink for TerminalProgress {
     fn start(&self, total: u64, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.start(total, message),
-            Self::Plain(progress) => progress.start(total, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.start(total, message),
+            Inner::Plain(progress) => progress.start(total, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.start(total, message),
+            Inner::Indicatif(progress) => progress.start(total, message),
         }
     }
 
     fn advance(&self, position: u64, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.advance(position, message),
-            Self::Plain(progress) => progress.advance(position, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.advance(position, message),
+            Inner::Plain(progress) => progress.advance(position, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.advance(position, message),
+            Inner::Indicatif(progress) => progress.advance(position, message),
         }
     }
 
     fn notice(&self, tone: Tone, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.notice(tone, message),
-            Self::Plain(progress) => progress.notice(tone, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.notice(tone, message),
+            Inner::Plain(progress) => progress.notice(tone, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.notice(tone, message),
+            Inner::Indicatif(progress) => progress.notice(tone, message),
         }
     }
 
     fn finish(&self, verdict: Verdict, message: &str) {
-        match self {
-            Self::Silent(progress) => progress.finish(verdict, message),
-            Self::Plain(progress) => progress.finish(verdict, message),
+        match &self.0 {
+            Inner::Silent(progress) => progress.finish(verdict, message),
+            Inner::Plain(progress) => progress.finish(verdict, message),
             #[cfg(feature = "progress")]
-            Self::Indicatif(progress) => progress.finish(verdict, message),
+            Inner::Indicatif(progress) => progress.finish(verdict, message),
         }
     }
 }
@@ -217,6 +244,9 @@ impl IndicatifProgress {
         }
     }
 }
+
+#[cfg(feature = "progress")]
+impl crate::internal::sealed::Sealed for IndicatifProgress {}
 
 #[cfg(feature = "progress")]
 impl ProgressSink for IndicatifProgress {

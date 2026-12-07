@@ -237,9 +237,20 @@ export class RunemarkConsole {
   writeRule(width: number, stream?: Writable): void
 }
 
+export interface AnnotationOptions {
+  /** Wraps the findings of each group in `::group::` and `::endgroup::`. Defaults to `false`. */
+  groups?: boolean
+}
+
 export class RunemarkReport {
   constructor(input: ReportInput)
   render(options?: RenderOptions): string
+  /**
+   * The findings as GitHub Actions `::error`, `::warning` and `::notice` commands, one per
+   * finding. Opt-in: `render` never emits them. Takes no colour or width options; the output
+   * never carries ANSI codes.
+   */
+  renderGithubAnnotations(options?: AnnotationOptions): string
 }
 
 export class RunemarkProgress {
@@ -271,6 +282,10 @@ export const Tone: Readonly<{
 
 export function renderStatus(verdict: Verdict, message: string, options?: ConsoleOptions): string
 export function renderReport(input: ReportInput, options?: RenderOptions): string
+export function renderGithubAnnotations(
+  input: ReportInput,
+  options?: AnnotationOptions,
+): string
 /** `options.width` cuts a long source line to a window around the underlined span. */
 export function renderError(input: ErrorBlockInput, options?: RenderOptions): string
 export function renderDiff(input: DiffInput, options?: ConsoleOptions): string

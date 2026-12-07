@@ -7,10 +7,10 @@
 use napi::{Either, Error, Result, Status};
 use napi_derive::napi;
 use runemark::{
-    Align, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
-    FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, NextStep, ProgressMode,
-    ProgressSink, RenderOptions, Report, ScopeNote, SourceExcerpt, SymbolTheme, Table,
-    TerminalProgress, Tone, Verdict, Vocabulary,
+    Align, AnnotationOptions, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel,
+    DiffBlock, ErrorBlock, FileAction, FileChange, Finding, FindingGroup, KeyValues, Location,
+    NextStep, ProgressMode, ProgressSink, RenderOptions, Report, ScopeNote, SourceExcerpt,
+    SymbolTheme, Table, TerminalProgress, Tone, Verdict, Vocabulary,
 };
 
 #[napi(object)]
@@ -127,6 +127,12 @@ pub struct JsSourceExcerpt {
 }
 
 #[napi(object)]
+pub struct JsAnnotationOptions {
+    /// Wraps the findings of each group in `::group::` and `::endgroup::`.
+    pub groups: Option<bool>,
+}
+
+#[napi(object)]
 pub struct JsErrorBlockInput {
     pub heading: String,
     pub explanation: Option<String>,
@@ -237,6 +243,11 @@ impl NativeReport {
         let (console, layout) = render_context(options)?;
         Ok(self.report.render_with_options(console, layout))
     }
+
+    #[napi]
+    pub fn render_github_annotations(&self, options: Option<JsAnnotationOptions>) -> String {
+        annotations_of(&self.report, options)
+    }
 }
 
 /// Native state behind the public JavaScript `RunemarkProgress` facade.
@@ -302,6 +313,19 @@ impl NativeProgress {
         self.progress.finish(parse_verdict(&verdict)?, &message);
         Ok(())
     }
+}
+
+#[napi]
+pub fn render_github_annotations(
+    input: JsReportInput,
+    options: Option<JsAnnotationOptions>,
+) -> Result<String> {
+    Ok(annotations_of(&report_from_input(input)?, options))
+}
+
+fn annotations_of(report: &Report, options: Option<JsAnnotationOptions>) -> String {
+    let groups = options.and_then(|options| options.groups).unwrap_or(false);
+    report.render_github_annotations(AnnotationOptions::new().with_groups(groups))
 }
 
 #[napi]

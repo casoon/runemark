@@ -310,6 +310,10 @@ assert_eq!(
   workflow command syntax requires, and control characters are neutralised. A finding cannot
   start another command.
 
+From Node, `renderGithubAnnotations(report, { groups })` does the same for a report input, and
+`RunemarkReport` has a `renderGithubAnnotations` method. The output is byte-for-byte what Rust
+writes and never carries colour, so the only option is `groups`.
+
 ## Writing to a stream
 
 Every renderer has a writer-first method next to the `String` one, so output can go straight to

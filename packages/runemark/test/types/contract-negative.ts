@@ -1,4 +1,5 @@
 import {
+  type AnnotationOptions,
   type CellInput,
   type ColorMode,
   type ColumnInput,
@@ -20,6 +21,7 @@ import {
   type Tone,
   type Verdict,
   type VocabularyInput,
+  renderGithubAnnotations,
 } from '../..'
 
 // @ts-expect-error Invalid color mode literal
@@ -141,3 +143,9 @@ const _sourceWithoutText: SourceExcerptInput = { line: 1 }
 
 // @ts-expect-error The line number is a number
 const _sourceLineString: SourceExcerptInput = { line: '1', text: 'x' }
+
+// @ts-expect-error Annotations have no colour option
+renderGithubAnnotations({ title: 'T', verdict: 'passed' }, { color: 'never' })
+
+// @ts-expect-error `groups` is a boolean
+const _annotationGroups: AnnotationOptions = { groups: 'yes' }

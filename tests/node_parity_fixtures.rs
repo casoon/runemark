@@ -17,10 +17,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use runemark::{
-    Align, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel, DiffBlock, ErrorBlock,
-    FileAction, FileChange, Finding, FindingGroup, KeyValues, Location, Metric, NextStep,
-    RenderOptions, Report, ScopeNote, SourceExcerpt, SymbolTheme, Table, Tone, Trend, Verdict,
-    Vocabulary,
+    Align, AnnotationOptions, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel,
+    DiffBlock, ErrorBlock, FileAction, FileChange, Finding, FindingGroup, KeyValues, Location,
+    Metric, NextStep, RenderOptions, Report, ScopeNote, SourceExcerpt, SymbolTheme, Table, Tone,
+    Trend, Verdict, Vocabulary,
 };
 
 /// Just enough JSON to write the fixtures without a dependency.
@@ -737,6 +737,7 @@ fn cases() -> Vec<Case> {
     cases.extend(key_value_cases());
     cases.extend(rule_cases());
     cases.extend(source_cases());
+    cases.extend(annotation_cases());
 
     cases
 }
@@ -1162,6 +1163,110 @@ fn source_cases() -> Vec<Case> {
                     .with_note("a number"),
             )
             .render_with_options(narrow.console(), narrow.layout()),
+    });
+    cases
+}
+
+fn annotation_cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+
+    // The audit report: an error with a line, a warning with line and column.
+    let (input, report) = audit_report();
+    cases.push(Case {
+        name: "github-annotations-plain",
+        function: "renderGithubAnnotations",
+        input: input.clone(),
+        options: obj(vec![]),
+        expected: report.render_github_annotations(AnnotationOptions::new()),
+    });
+    cases.push(Case {
+        name: "github-annotations-groups",
+        function: "renderGithubAnnotations",
+        input,
+        options: obj(vec![("groups", Json::Bool(true))]),
+        expected: report.render_github_annotations(AnnotationOptions::new().with_groups(true)),
+    });
+
+    // Every tone, a remedy, a URL location, escaping and control characters.
+    let tricky =
+        Report::new("Escapes", Verdict::Failed)
+            .add_group(
+                FindingGroup::new("Group: with, 100% punctuation")
+                    .add_finding(
+                        Finding::new(
+                            Tone::Error,
+                            "100% broken: line one\nline two\r\nthree \x1b[31mred",
+                        )
+                        .with_rule_id("rule/a,b:c")
+                        .with_remedy("Run `fix`\nthen retry")
+                        .with_location(Location::file_line_col("src/a,b:c.rs", 3, 9)),
+                    )
+                    .add_finding(
+                        Finding::new(Tone::Info, "Visit the page").with_location(Location::Url(
+                            "https://example.com/a?x=1&y=2".to_string(),
+                        )),
+                    )
+                    .add_finding(Finding::new(Tone::Success, "Plain notice")),
+            )
+            .add_group(FindingGroup::new("Empty"));
+    let input = base(
+        "Escapes",
+        "failed",
+        vec![(
+            "groups",
+            Json::Arr(vec![
+                group_json(
+                    "Group: with, 100% punctuation",
+                    vec![],
+                    vec![
+                        obj(vec![
+                            (
+                                "message",
+                                s("100% broken: line one\nline two\r\nthree \x1b[31mred"),
+                            ),
+                            ("tone", s("error")),
+                            ("ruleId", s("rule/a,b:c")),
+                            ("remedy", s("Run `fix`\nthen retry")),
+                            ("location", file_json("src/a,b:c.rs", Some(3), Some(9))),
+                        ]),
+                        obj(vec![
+                            ("message", s("Visit the page")),
+                            ("tone", s("info")),
+                            ("location", url_json("https://example.com/a?x=1&y=2")),
+                        ]),
+                        obj(vec![("message", s("Plain notice")), ("tone", s("success"))]),
+                    ],
+                ),
+                group_json("Empty", vec![], vec![]),
+            ]),
+        )],
+    );
+    for (name, groups) in [
+        ("github-annotations-escaping", false),
+        ("github-annotations-escaping-groups", true),
+    ] {
+        cases.push(Case {
+            name,
+            function: "renderGithubAnnotations",
+            input: input.clone(),
+            options: if groups {
+                obj(vec![("groups", Json::Bool(true))])
+            } else {
+                obj(vec![])
+            },
+            expected: tricky
+                .render_github_annotations(AnnotationOptions::new().with_groups(groups)),
+        });
+    }
+
+    // A report without findings writes nothing.
+    cases.push(Case {
+        name: "github-annotations-empty",
+        function: "renderGithubAnnotations",
+        input: base("Clean", "passed", vec![]),
+        options: obj(vec![]),
+        expected: Report::new("Clean", Verdict::Passed)
+            .render_github_annotations(AnnotationOptions::new()),
     });
     cases
 }
