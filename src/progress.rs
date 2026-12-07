@@ -35,7 +35,23 @@ impl ProgressMode {
 ///
 /// Progress updates are best-effort display events. A sink intentionally does
 /// not propagate I/O failures into the application's primary operation.
-pub trait ProgressSink: Send + Sync {
+///
+/// The trait is sealed: the sinks in this crate are its only implementations, which lets a
+/// later release add a method without breaking anyone. Take `&dyn ProgressSink` or a generic
+/// bound to accept any of them, and wrap one to add behaviour.
+///
+/// ```compile_fail
+/// use runemark::{ProgressSink, Tone, Verdict};
+///
+/// struct Mine;
+/// impl ProgressSink for Mine {
+///     fn start(&self, _: u64, _: &str) {}
+///     fn advance(&self, _: u64, _: &str) {}
+///     fn notice(&self, _: Tone, _: &str) {}
+///     fn finish(&self, _: Verdict, _: &str) {}
+/// }
+/// ```
+pub trait ProgressSink: crate::internal::sealed::Sealed + Send + Sync {
     /// Announces the start of an operation with its expected total work units.
     fn start(&self, total: u64, message: &str);
 
@@ -52,6 +68,8 @@ pub trait ProgressSink: Send + Sync {
 /// A progress sink that deliberately emits no output.
 #[derive(Debug, Default)]
 pub struct SilentProgress;
+
+impl crate::internal::sealed::Sealed for SilentProgress {}
 
 impl ProgressSink for SilentProgress {
     fn start(&self, _: u64, _: &str) {}
@@ -87,6 +105,8 @@ impl<W> PlainProgress<W> {
             .expect("progress writer mutex must not be poisoned")
     }
 }
+
+impl<W: Write + Send> crate::internal::sealed::Sealed for PlainProgress<W> {}
 
 impl<W: Write + Send> ProgressSink for PlainProgress<W> {
     fn start(&self, total: u64, message: &str) {
@@ -162,6 +182,8 @@ impl TerminalProgress {
     }
 }
 
+impl crate::internal::sealed::Sealed for TerminalProgress {}
+
 impl ProgressSink for TerminalProgress {
     fn start(&self, total: u64, message: &str) {
         match self {
@@ -217,6 +239,9 @@ impl IndicatifProgress {
         }
     }
 }
+
+#[cfg(feature = "progress")]
+impl crate::internal::sealed::Sealed for IndicatifProgress {}
 
 #[cfg(feature = "progress")]
 impl ProgressSink for IndicatifProgress {

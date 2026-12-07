@@ -22,6 +22,12 @@ existing behaviour, and such entries are marked `Breaking`.
   (`TableInput`, `ColumnInput`, `CellInput`, `KeyValuesInput`), boundary validation and byte-for-byte
   parity fixtures against the Rust renderer.
 
+### Changed
+
+- **Breaking:** `ProgressSink` and `TaskSink` are sealed. The sinks in the crate stay the only
+  implementations, so a later release can add a method to either trait without breaking
+  anyone. Code that implemented one itself wraps a sink instead, or takes `&dyn ProgressSink`.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added
