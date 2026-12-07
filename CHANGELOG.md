@@ -7,6 +7,18 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ## [Unreleased]
 
+### Added
+
+- **Docs:** the project site has a playground that runs the renderers in the browser, compiled to
+  WebAssembly (`bindings/wasm`): editable JSON input for a report, table, key-values header, error
+  block and file changes, with colour, symbol theme, width and detail level switches.
+- **Node:** prebuilt binaries for Intel macOS (`darwin-x64`) and Windows on Arm
+  (`win32-arm64-msvc`), so the package installs on those platforms without a Rust toolchain.
+- **Node:** `renderTable`, `renderKeyValues`, `RunemarkConsole.rule` and `writeRule` bring
+  `Table`, `KeyValues` and `Console::rule` to `@casoon/runemark`, with plain-object inputs
+  (`TableInput`, `ColumnInput`, `CellInput`, `KeyValuesInput`), boundary validation and byte-for-byte
+  parity fixtures against the Rust renderer.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added
@@ -14,6 +26,10 @@ existing behaviour, and such entries are marked `Breaking`.
 - **Errors:** `SourceExcerpt` and `ErrorBlock::with_source` show one source line with a line number,
   a caret underline and a note, aligned by display width and following the symbol theme.
   `ErrorBlock::render_with_options` cuts a long line to a window around the span.
+- **CI output:** `Report::write_github_annotations` and `render_github_annotations` write a report's
+  findings as GitHub Actions `::error`, `::warning` and `::notice` commands, optionally inside
+  `::group::`, with the escaping the workflow command syntax requires (`AnnotationOptions`). Opt-in;
+  terminal output is unchanged.
 - **Docs:** the README and the docs overview compare runemark with neighbouring crates and list
   who uses it. The README shows the same output in a terminal and in a pipe, and the README and
   the project site have a component gallery (`examples/gallery.rs`, recorded with

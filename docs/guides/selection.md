@@ -128,7 +128,7 @@ match picked {
 # Ok::<(), std::io::Error>(())
 ```
 
-```
+```text
 casoon.dev                                            pnpm
   [ ] dev              Start the site
 › [x] build            Build for production
@@ -182,7 +182,7 @@ let menu = Menu::new()
     .add_group(Group::new("Build").add_item(Item::new("build", "build")));
 ```
 
-```
+```text
 web-casoon                                            pnpm
   27 scripts · 7 groups
 
@@ -233,7 +233,7 @@ let menu = menu
     );
 ```
 
-```
+```text
   1 Development   2 Build   3 Quality   4 Deploy   │   5 Packages
                                                        ──────────
 @scope/app

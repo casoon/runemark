@@ -1,9 +1,12 @@
 import {
+  type CellInput,
   type ColorMode,
+  type ColumnInput,
   type ConsoleOptions,
   type DetailLevel,
   type DiffInput,
   type FindingInput,
+  type KeyValuesInput,
   type LocationInput,
   type MetricInput,
   type ProgressMode,
@@ -12,6 +15,7 @@ import {
   RunemarkConsole,
   RunemarkProgress,
   type SymbolTheme,
+  type TableInput,
   type Tone,
   type Verdict,
   type VocabularyInput,
@@ -110,3 +114,23 @@ const _invalidThreshold: ReportInput = {
   // @ts-expect-error `true` is not a threshold; use a number or false
   topIssuesThreshold: true,
 }
+
+// @ts-expect-error Only left and right alignment exist
+const _invalidAlign: ColumnInput = { align: 'center' }
+
+// @ts-expect-error A cell needs its text
+const _cellWithoutText: CellInput = { tone: 'info' }
+
+// @ts-expect-error A table needs its rows
+const _tableWithoutRows: TableInput = { columns: [{ title: 'A' }] }
+
+const _invalidCellTone: TableInput = {
+  // @ts-expect-error Unknown tone
+  rows: [[{ text: 'a', tone: 'loud' }]],
+}
+
+// @ts-expect-error A key-value entry needs its value
+const _entryWithoutValue: KeyValuesInput = { entries: [{ key: 'k' }] }
+
+// @ts-expect-error The width of a rule is a number
+new RunemarkConsole().rule('40')

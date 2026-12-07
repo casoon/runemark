@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:wasm": "wasm-pack build ../bindings/wasm --target web --release --out-dir ../../site/public/wasm --out-name runemark",
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "pnpm build:wasm && astro build",
     "preview": "astro preview",
     "type-check": "astro check"
   },
