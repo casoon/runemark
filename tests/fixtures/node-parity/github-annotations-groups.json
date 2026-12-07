@@ -1,0 +1,65 @@
+{
+  "function": "renderGithubAnnotations",
+  "input": {
+    "schemaVersion": 1,
+    "title": "Security & Quality Audit",
+    "verdict": "warning",
+    "metrics": [
+      {
+        "key": "Issues",
+        "value": "2",
+        "tone": "warning"
+      },
+      {
+        "key": "Coverage",
+        "value": "88%",
+        "tone": "success",
+        "trend": "positive",
+        "delta": "+3%"
+      }
+    ],
+    "groups": [
+      {
+        "title": "Vulnerabilities",
+        "findings": [
+          {
+            "message": "SQL injection vulnerability",
+            "tone": "error",
+            "ruleId": "security/sql-injection",
+            "location": {
+              "kind": "file",
+              "value": "src/db.rs",
+              "line": 42
+            },
+            "confidence": "high",
+            "badge": {
+              "label": "critical",
+              "tone": "error"
+            }
+          },
+          {
+            "message": "Hardcoded secret",
+            "tone": "warning",
+            "ruleId": "security/secret-leak",
+            "location": {
+              "kind": "file",
+              "value": "src/auth.rs",
+              "line": 10,
+              "column": 5
+            }
+          }
+        ]
+      }
+    ],
+    "nextSteps": [
+      {
+        "text": "Fix critical vulnerabilities",
+        "command": "cargo audit fix"
+      }
+    ]
+  },
+  "options": {
+    "groups": true
+  },
+  "expected": "::group::Vulnerabilities\n::error file=src/db.rs,line=42,title=security/sql-injection::SQL injection vulnerability\n::warning file=src/auth.rs,line=10,col=5,title=security/secret-leak::Hardcoded secret\n::endgroup::\n"
+}

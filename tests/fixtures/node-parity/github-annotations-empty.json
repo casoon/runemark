@@ -1,0 +1,11 @@
+{
+  "function": "renderGithubAnnotations",
+  "input": {
+    "schemaVersion": 1,
+    "title": "Clean",
+    "verdict": "passed"
+  },
+  "options": {
+  },
+  "expected": ""
+}
