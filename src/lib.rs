@@ -43,10 +43,14 @@ pub use verdict::Verdict;
 
 // Compile the README and the guide samples as doctests. The guides these include are
 // listed outside `exclude` in Cargo.toml, so `cargo test` also passes on the packaged
-// crate. The README carries a `select` sample, hence the feature gate.
+// crate. The README and the selection guide carry `select` samples, hence the feature gate.
 #[cfg(all(doctest, feature = "select"))]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
+
+#[cfg(all(doctest, feature = "select"))]
+#[doc = include_str!("../docs/guides/selection.md")]
+struct SelectionDoctests;
 
 #[cfg(doctest)]
 mod guide_doctests {

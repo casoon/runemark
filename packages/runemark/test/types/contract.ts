@@ -1,5 +1,7 @@
 import {
   type BadgeInput,
+  type CellInput,
+  type ColumnInput,
   type ColorMode,
   type ConsoleOptions,
   type DetailLevel,
@@ -7,6 +9,7 @@ import {
   type ErrorBlockInput,
   type FindingGroupInput,
   type FindingInput,
+  type KeyValuesInput,
   type LocationInput,
   type MetricInput,
   type NextStepInput,
@@ -19,6 +22,7 @@ import {
   RunemarkReport,
   type ScopeNoteInput,
   type SymbolTheme,
+  type TableInput,
   Tone,
   type Tone as ToneType,
   Verdict,
@@ -28,8 +32,10 @@ import {
   createProgress,
   renderDiff,
   renderError,
+  renderKeyValues,
   renderReport,
   renderStatus,
+  renderTable,
 } from '../..'
 
 // 1. Types & Enums
@@ -178,8 +184,30 @@ const diffInput: DiffInput = {
 }
 const diffOut: string = renderDiff(diffInput, consoleOpts)
 
+const column: ColumnInput = { title: 'Size', align: 'right' }
+const cell: CellInput = { text: 'locked', tone: 'warning', badge: { label: 'new' } }
+const tableInput: TableInput = {
+  columns: [{ title: 'Name' }, column],
+  rows: [['a.txt', '1 KB'], ['b.txt', cell], [cell]],
+}
+const tableOut: string = renderTable(tableInput, consoleOpts)
+const tableNoColumns: string = renderTable({ rows: [['x']] })
+
+const keyValuesInput: KeyValuesInput = {
+  entries: [{ key: 'Title', value: 'Plan' }, { key: 'State', value: 'ok', tone: Tone.Success }],
+}
+const keyValuesOut: string = renderKeyValues(keyValuesInput, consoleOpts)
+
+const ruleOut: string = console.rule(40)
+console.writeRule(40)
+console.writeRule(40, { write: () => true })
+
 void [
   painted,
+  tableOut,
+  tableNoColumns,
+  keyValuesOut,
+  ruleOut,
   verdictRendered,
   titleStr,
   mutedStr,

@@ -149,6 +149,42 @@ export interface DiffInput {
   }>
 }
 
+export interface ColumnInput {
+  /** Heading above the column, shown muted. The header row appears once any column has one. */
+  title?: string
+  /** Alignment of the heading and the cells. Defaults to `'left'`. */
+  align?: 'left' | 'right'
+}
+
+export interface CellInput {
+  text: string
+  /** Paints the text; plain text when unset. */
+  tone?: Tone
+  /** Drawn after the text as `[label]`. The badge tone defaults to `'info'`. */
+  badge?: BadgeInput
+}
+
+export interface TableInput {
+  /**
+   * Layout of the columns, left to right. A column that is not declared is
+   * left-aligned and has no title, so a table of plain text needs none.
+   */
+  columns?: ColumnInput[]
+  /** Each cell is plain text or a `CellInput`. A short row leaves its remaining cells empty. */
+  rows: Array<Array<string | CellInput>>
+}
+
+export interface KeyValueInput {
+  key: string
+  value: string
+  /** Paints the value; keys are always muted. */
+  tone?: Tone
+}
+
+export interface KeyValuesInput {
+  entries: KeyValueInput[]
+}
+
 /** Progress always writes to stderr, so it takes no `stream` option. */
 export interface ProgressOptions extends Omit<ConsoleOptions, 'stream' | 'hyperlinks'> {
   mode?: ProgressMode
@@ -162,6 +198,12 @@ export class RunemarkConsole {
   constructor(options?: ConsoleOptions)
   render(tone: Tone, message: string): string
   renderVerdict(verdict: Verdict, message: string): string
+  /**
+   * A muted horizontal rule `width` columns wide, without a trailing newline:
+   * `─` with `symbols: 'unicode'`, `-` otherwise. `width` is an integer from 0
+   * to 4294967295; anything else throws. 0 renders an empty string.
+   */
+  rule(width: number): string
   title(message: string): string
   muted(message: string): string
   info(message: string): string
@@ -173,6 +215,8 @@ export class RunemarkConsole {
   writeSuccess(message: string, stream?: Writable): void
   writeWarning(message: string, stream?: Writable): void
   writeError(message: string, stream?: Writable): void
+  /** Writes `rule(width)` and a newline. */
+  writeRule(width: number, stream?: Writable): void
 }
 
 export class RunemarkReport {
@@ -211,4 +255,6 @@ export function renderStatus(verdict: Verdict, message: string, options?: Consol
 export function renderReport(input: ReportInput, options?: RenderOptions): string
 export function renderError(input: ErrorBlockInput, options?: ConsoleOptions): string
 export function renderDiff(input: DiffInput, options?: ConsoleOptions): string
+export function renderTable(input: TableInput, options?: ConsoleOptions): string
+export function renderKeyValues(input: KeyValuesInput, options?: ConsoleOptions): string
 export function createProgress(options?: ProgressOptions): RunemarkProgress

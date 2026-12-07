@@ -9,9 +9,9 @@ Consumers work with plain objects and strings, never with Rust types or builders
 
 ## Stable boundary
 
-- Classes `RunemarkConsole` (semantic text), `RunemarkReport` (an immutable report) and
+- Classes `RunemarkConsole` (semantic text and `rule`), `RunemarkReport` (an immutable report) and
   `RunemarkProgress` (a progress lifecycle), plus the helpers `renderStatus`, `renderReport`,
-  `renderError`, `renderDiff` and `createProgress`.
+  `renderError`, `renderDiff`, `renderTable`, `renderKeyValues` and `createProgress`.
 - Rendering returns strings; your code writes them. `write*` methods accept any object with a
   `write(text)` method.
 - The string literals in `index.d.ts` are the contract. The native binding validates tones,
@@ -22,9 +22,13 @@ Consumers work with plain objects and strings, never with Rust types or builders
 - `hyperlinks` switches OSC 8 links on or off independently of colour on the console, render, error
   and diff options. Unset, links follow the colour decision, as before.
 - Numbers that map to Rust `u32` (`line`, `column`, `totalCount`, `maxCompactSamples`, `width`,
-  progress `total` and `position`) must be integers from 0 to 4294967295. Anything else throws an
+  the width passed to `rule`, progress `total` and `position`) must be integers from 0 to 4294967295. Anything else throws an
   error naming the field instead of wrapping. `location.column` without `location.line` throws.
-- Defaults the Rust API makes you spell out: a finding's `tone` is `'warning'`, a badge's `'info'`.
+- Defaults the Rust API makes you spell out: a finding's `tone` is `'warning'`, a badge's `'info'`
+  (also a badge in a table cell). A column's `align` is `'left'`; `'right'` is the only other
+  value, anything else throws.
+- A table cell is a plain string or a `CellInput`; text is single-line, control characters are
+  neutralised exactly as in Rust.
 - A metric `trend` is validated even without a `delta`: an unknown value throws, a valid one
   without a `delta` is accepted and renders nothing, as in the Rust core.
 - Rust enums, public fields and builder internals are deliberately not exported.
@@ -60,8 +64,9 @@ consumer needs to render a report, not parity for its own sake.
 | `testing::strip_ansi` | `color: 'never'` | Not supported: ask for plain output instead of stripping styled output |
 | `Menu`, `Item`, `Group`, `Hint`, `Layout`, `Outcome`, `Picked`, `SelectMode` | n/a | Not supported: Unix-only interactive terminal menu behind a Cargo feature, not rendering |
 | `Confirm`, `Challenge`, `Answer` | n/a | Not supported: interactive terminal prompts behind the `select` feature |
-| `Table`, `Column`, `Cell`, `Align` | n/a | Not supported yet: Rust-only since 0.12.0 |
-| `KeyValues`, `Console::rule`, `Console::write_rule` | n/a | Not supported yet: Rust-only since 0.12.0 |
+| `Table`, `Column`, `Cell`, `Align` | `renderTable`, `TableInput`, `ColumnInput`, `CellInput` (`align`, `tone`, `badge`) | Supported |
+| `KeyValues` | `renderKeyValues`, `KeyValuesInput` | Supported |
+| `Console::rule`, `Console::write_rule` | `RunemarkConsole.rule`, `writeRule` | Supported |
 | `AnnotationOptions`, `Report::write_github_annotations` | n/a | Not supported yet: Rust-only |
 | `Console::stdout`, `Console::stderr` | `stream: 'stdout' \| 'stderr'` | Supported |
 
