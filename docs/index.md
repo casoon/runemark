@@ -61,4 +61,4 @@ Using runemark in your tool? Add it with a pull request.
 - **Reference**: an [overview of the public API](reference/api/). Item-level documentation lives
   on [docs.rs](https://docs.rs/runemark).
 
-Every output shown in the [showcase](../showcase/) is rendered by runemark during the site build.
+Every output shown in the [showcase](../showcase/) is rendered by runemark during the site build. To try your own input, use the [playground](../playground/), which runs the renderer in the browser.

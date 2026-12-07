@@ -1,6 +1,8 @@
 //! Structured diagnostic and error/prerequisite presentation blocks.
 
 use crate::color::{Console, Tone};
+use crate::report::RenderOptions;
+use crate::source_excerpt::SourceExcerpt;
 use crate::verdict::Verdict;
 use std::io::Write;
 
@@ -12,6 +14,8 @@ pub struct ErrorBlock {
     pub heading: String,
     /// Explanation of why the error occurred.
     pub explanation: Option<String>,
+    /// The source line the error points at, shown under the explanation.
+    pub source: Option<SourceExcerpt>,
     /// Step-by-step remedy or action to resolve the issue.
     pub remedy: Option<String>,
     /// Copyable shell commands or code snippets.
@@ -24,6 +28,7 @@ impl ErrorBlock {
         Self {
             heading: heading.into(),
             explanation: None,
+            source: None,
             remedy: None,
             commands: Vec::new(),
         }
@@ -32,6 +37,12 @@ impl ErrorBlock {
     /// Sets the detailed explanation text.
     pub fn with_explanation(mut self, text: impl Into<String>) -> Self {
         self.explanation = Some(text.into());
+        self
+    }
+
+    /// Shows a source line with an optional caret underline under the explanation.
+    pub fn with_source(mut self, source: SourceExcerpt) -> Self {
+        self.source = Some(source);
         self
     }
 
@@ -53,11 +64,28 @@ impl ErrorBlock {
         console: Console,
         writer: &mut (impl Write + ?Sized),
     ) -> std::io::Result<()> {
+        self.write_with_options(console, RenderOptions::default(), writer)
+    }
+
+    /// Writes the error block with host-provided layout constraints. Only a source
+    /// excerpt reacts to the width: a line longer than it is cut to a window around the
+    /// underlined span, with an ellipsis on each cut side.
+    pub fn write_with_options(
+        &self,
+        console: Console,
+        options: RenderOptions,
+        writer: &mut (impl Write + ?Sized),
+    ) -> std::io::Result<()> {
         Verdict::Failed.write_to(console, &self.heading, writer)?;
         writeln!(writer)?;
 
         if let Some(ref exp) = self.explanation {
             crate::internal::write_toned_line("  ", console, Tone::Muted, exp, writer)?;
+        }
+
+        if let Some(source) = &self.source {
+            writeln!(writer)?;
+            source.write_to(console, options.width(), writer)?;
         }
 
         if let Some(ref remedy) = self.remedy {
@@ -86,6 +114,11 @@ impl ErrorBlock {
     /// Renders the error block as a formatted String.
     pub fn render(&self, console: Console) -> String {
         crate::internal::collect_to_string(|buf| self.write_to(console, buf))
+    }
+
+    /// Renders the error block with host-provided layout constraints.
+    pub fn render_with_options(&self, console: Console, options: RenderOptions) -> String {
+        crate::internal::collect_to_string(|buf| self.write_with_options(console, options, buf))
     }
 }
 

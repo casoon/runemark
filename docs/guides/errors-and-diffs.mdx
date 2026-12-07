@@ -46,6 +46,40 @@ process.stderr.write(renderError({
 </div>
 </Tabs>
 
+## Source excerpts
+
+An error that points into text, such as a config file, a manifest or a query, can show the line it
+means. `SourceExcerpt` is one line with a line number and an optional caret underline and note;
+`ErrorBlock::with_source` places it under the explanation. It is Rust only for now.
+
+```rust
+use runemark::{ColorMode, Console, ErrorBlock, SourceExcerpt};
+
+let block = ErrorBlock::new("Invalid config")
+    .with_explanation("runemark.toml could not be parsed.")
+    .with_source(
+        SourceExcerpt::new(12, "retries = \"three\"")
+            .with_span(11, 7)
+            .with_note("expected an integer"),
+    );
+
+let console = Console::new(ColorMode::Never, false);
+assert_eq!(
+    block.render(console),
+    "[FAIL] Invalid config\n  runemark.toml could not be parsed.\n\n  12 | retries = \"three\"\n     |           ^^^^^^^ expected an integer\n",
+);
+```
+
+- Columns count characters from 1; the carets line up by display width, so CJK and emoji text is
+  underlined correctly. A column past the end points just after the last character.
+- The gutter follows the symbol theme (`│` or `|`), so `NO_COLOR` and pipes get ASCII. The line
+  number and gutter are muted, the carets and the note use the error tone.
+- Control characters in the text and the note are neutralised and a tab becomes a space, as
+  everywhere else.
+- It is one line, not a diagnostic engine: no context lines, no multiple spans.
+- `ErrorBlock::render_with_options` with a width cuts a longer line to a window around the span,
+  with `…` (or `...`) on each cut side. Without a width the line is shown whole.
+
 ## File changes
 
 Generators and fixers can summarise what they wrote. Actions: added, modified, deleted, renamed;
