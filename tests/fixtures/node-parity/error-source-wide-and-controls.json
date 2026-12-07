@@ -1,0 +1,19 @@
+{
+  "function": "renderError",
+  "input": {
+    "heading": "Bad value",
+    "source": {
+      "line": 7,
+      "text": "名前 = \"日本語\"\t\u001b[31m",
+      "column": 6,
+      "length": 5,
+      "note": "here"
+    }
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": "[FAIL] Bad value\n\n  7 | 名前 = \"日本語\" ^[[31m\n    |        ^^^^^^^^ here\n"
+}

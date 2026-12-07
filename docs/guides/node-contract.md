@@ -54,7 +54,8 @@ consumer needs to render a report, not parity for its own sake.
 | `Report::top_issues_threshold` | `topIssuesThreshold` (`false` turns the summary off) | Supported |
 | `Report::with_details_hint`, `details_hint` | `detailsHint` (a string replaces the hint, `false` drops it) | Supported |
 | `ErrorBlock` | `renderError`, `ErrorBlockInput` | Supported |
-| `SourceExcerpt`, `ErrorBlock::with_source`, `ErrorBlock::render_with_options` | n/a | Not supported yet: Rust-only |
+| `SourceExcerpt`, `ErrorBlock::with_source` | `ErrorBlockInput.source` (`SourceExcerptInput`: `line`, `text`, `column`, `length`, `note`) | Supported |
+| `ErrorBlock::render_with_options` | `renderError` with `width` | Supported |
 | `DiffBlock`, `FileChange`, `FileAction` | `renderDiff`, `DiffInput` | Supported |
 | `ProgressMode`, `TerminalProgress` | `RunemarkProgress`, `createProgress`, `mode` | Supported |
 | `PlainProgress`, `SilentProgress` | `mode: 'always'` and `mode: 'never'` | Covered by `mode`, types not exported |

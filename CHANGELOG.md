@@ -9,6 +9,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Node:** `renderError` takes a `source` (`SourceExcerptInput`) to show one source line with a
+  caret underline and a note, and a `width` option that cuts a long line to a window around the
+  span. The WebAssembly playground accepts the same input. Both are covered by parity fixtures.
 - **Select:** `Menu::run` and `Menu::run_multi` work in a Windows console, through the console
   API (`windows-sys`) instead of termios. A console without escape-sequence support, or no console
   at all, still reports `Unavailable`. `Confirm` and `Challenge` already read plain stdin.

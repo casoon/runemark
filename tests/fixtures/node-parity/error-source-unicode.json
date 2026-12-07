@@ -1,0 +1,21 @@
+{
+  "function": "renderError",
+  "input": {
+    "heading": "Invalid config",
+    "explanation": "runemark.toml could not be parsed.",
+    "source": {
+      "line": 12,
+      "text": "retries = \"three\"",
+      "column": 11,
+      "length": 7,
+      "note": "expected an integer"
+    },
+    "remedy": "Use a number."
+  },
+  "options": {
+    "color": "never",
+    "symbols": "unicode",
+    "isTerminal": false
+  },
+  "expected": "✖ Invalid config\n  runemark.toml could not be parsed.\n\n  12 │ retries = \"three\"\n     │           ^^^^^^^ expected an integer\n\n  Remedy: Use a number.\n"
+}

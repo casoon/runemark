@@ -1,0 +1,17 @@
+{
+  "function": "renderError",
+  "input": {
+    "heading": "Parse error",
+    "source": {
+      "line": 3,
+      "text": "name = ",
+      "note": "unexpected end"
+    }
+  },
+  "options": {
+    "color": "never",
+    "symbols": "ascii",
+    "isTerminal": false
+  },
+  "expected": "[FAIL] Parse error\n\n  3 | name = \n    | unexpected end\n"
+}

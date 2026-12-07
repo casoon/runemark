@@ -1,0 +1,21 @@
+{
+  "function": "renderError",
+  "input": {
+    "heading": "Invalid config",
+    "explanation": "runemark.toml could not be parsed.",
+    "source": {
+      "line": 12,
+      "text": "retries = \"three\"",
+      "column": 11,
+      "length": 7,
+      "note": "expected an integer"
+    },
+    "remedy": "Use a number."
+  },
+  "options": {
+    "color": "always",
+    "symbols": "ascii",
+    "isTerminal": true
+  },
+  "expected": "\u001b[1;91m[FAIL]\u001b[0m Invalid config\n  \u001b[2mrunemark.toml could not be parsed.\u001b[0m\n\n  \u001b[2m12 |\u001b[0m retries = \"three\"\n  \u001b[2m   |\u001b[0m           \u001b[1;91m^^^^^^^\u001b[0m \u001b[1;91mexpected an integer\u001b[0m\n\n  \u001b[1;93mRemedy:\u001b[0m Use a number.\n"
+}

@@ -50,7 +50,9 @@ process.stderr.write(renderError({
 
 An error that points into text, such as a config file, a manifest or a query, can show the line it
 means. `SourceExcerpt` is one line with a line number and an optional caret underline and note;
-`ErrorBlock::with_source` places it under the explanation. It is Rust only for now.
+`ErrorBlock::with_source` places it under the explanation. In Node it is the `source` field of the
+`renderError` input (`line`, `text`, `column`, `length`, `note`), and `renderError` takes a `width`
+option like the Rust renderer does.
 
 ```rust
 use runemark::{ColorMode, Console, ErrorBlock, SourceExcerpt};
