@@ -23,6 +23,9 @@ existing behaviour, and such entries are marked `Breaking`.
 
 ### Added
 
+- **Progress:** `TerminalTasks`, `PlainTasks`, `SilentTasks` and the `TaskSink` trait present named steps
+  for staged workflows: a spinner on the active step in a terminal (`progress` feature), two
+  deterministic lines per step in a pipe or CI log, following `ProgressMode`, `Console` and `Verdict`.
 - **Errors:** `SourceExcerpt` and `ErrorBlock::with_source` show one source line with a line number,
   a caret underline and a note, aligned by display width and following the symbol theme.
   `ErrorBlock::render_with_options` cuts a long line to a window around the span.
