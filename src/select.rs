@@ -1335,7 +1335,10 @@ impl fmt::Display for Menu {
 #[cfg(all(feature = "select", any(unix, windows)))]
 mod interactive;
 // Key and escape sequences are shared; the keys also decode in tests everywhere.
+// Without the feature the module is built for tests only, which exercise the Windows
+// decoder on every platform; the menu itself is then absent, so most of it is unused.
 #[cfg(any(all(feature = "select", any(unix, windows)), test))]
+#[cfg_attr(not(all(feature = "select", any(unix, windows))), allow(dead_code))]
 mod key;
 // The `SIGWINCH` watch has no Windows counterpart: a resize is a console input event.
 #[cfg(all(feature = "select", unix))]

@@ -40,6 +40,10 @@ name = "confirm_demo"
 required-features = ["select"]
 
 [[example]]
+name = "gallery"
+required-features = ["select"]
+
+[[example]]
 name = "hero_demo"
 required-features = ["progress"]
 

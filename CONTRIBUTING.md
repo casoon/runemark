@@ -28,8 +28,8 @@ scripts/verify.sh --rust   # without the Node binding section
 It runs, in this order and stopping at the first failure:
 
 - `cargo fmt --check`
-- `cargo clippy --all-targets --all-features -- -D warnings`
-- `cargo test --all-features`, plus the same on the MSRV 1.85 when that
+- `cargo clippy --all-targets -- -D warnings`, without and with `--all-features`
+- `cargo test`, then `cargo test --all-features`, plus the same on the MSRV 1.85 when that
   toolchain is installed (`rustup toolchain install 1.85`)
 - `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`, with and without
   `--all-features`
