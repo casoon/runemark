@@ -22,8 +22,14 @@ section() { printf '\n==> %s\n' "$1"; }
 section "Formatting"
 cargo fmt --check
 
-section "Clippy"
+section "Clippy (no features)"
+cargo clippy --all-targets -- -D warnings
+
+section "Clippy (all features)"
 cargo clippy --all-targets --all-features -- -D warnings
+
+section "Test (no features)"
+cargo test
 
 section "Test (all features)"
 cargo test --all-features
