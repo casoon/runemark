@@ -7,6 +7,10 @@ Earlier minor releases could change existing behaviour, and such entries are mar
 
 ## [Unreleased]
 
+### Fixed
+
+- **Docs:** the link in the playground's closing note is underlined, so it does not rely on colour alone.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added
