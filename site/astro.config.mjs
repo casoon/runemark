@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [
     casoonPages({
       name: 'runemark',
+      casoon: { path: '/tool-engineering/', label: 'Tool Engineering' },
       description:
         'Consistent, human-readable terminal presentation for Rust and Node.js command-line tools.',
       tagline: 'Terminal output for Rust and Node CLIs',
