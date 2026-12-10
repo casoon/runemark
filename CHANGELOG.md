@@ -7,6 +7,10 @@ Earlier minor releases could change existing behaviour, and such entries are mar
 
 ## [Unreleased]
 
+### Changed
+
+- **Pages:** the project site uses the current shared theme (0.27.0).
+
 ### Fixed
 
 - **Docs:** the link in the playground's closing note is underlined, so it does not rely on colour alone.
