@@ -9,7 +9,7 @@ Earlier minor releases could change existing behaviour, and such entries are mar
 
 ### Changed
 
-- **Pages:** the project site uses the current shared theme (0.27.0).
+- **Pages:** the project site uses the current shared theme (0.30.2).
 - **Pages:** the footer links the matching CASOON service page.
 
 ### Fixed
