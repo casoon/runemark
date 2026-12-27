@@ -270,6 +270,21 @@ test('detailsHint defaults, replaces the hint or drops it', () => {
   assert.throws(() => render({ detailsHint: 3 }), /detailsHint/)
 })
 
+test('labels replace the given texts and keep the other defaults', () => {
+  const render = (labels) =>
+    renderReport(
+      reportWith({ findings: sampleFindings(5) }, { labels, nextSteps: [{ text: 'Go' }] }),
+      plain,
+    )
+
+  assert.equal(render({}), render(undefined))
+  const output = render({ nextSteps: 'Nächste Schritte:' })
+  assert.match(output, /^Nächste Schritte:$/m)
+  assert.match(output, /\.\.\. 2 more finding\(s\)/)
+  assert.match(render({ moreFindings: '{count} weitere' }), /^  2 weitere \(use --details to view all\)$/m)
+  assert.throws(() => render({ nextSteps: 3 }))
+})
+
 test('maxCompactSamples bounds the compact sample', () => {
   const output = renderReport(reportWith({ findings: sampleFindings(5) }, { maxCompactSamples: 1 }), plain)
   assert.match(output, /Finding 1/)

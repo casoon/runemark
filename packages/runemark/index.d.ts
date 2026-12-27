@@ -107,6 +107,27 @@ export type VocabularyInput =
   /** Integer from 0 to 4294967295. */
   | { kind: 'truncated'; value: number }
 
+/**
+ * The fixed headings and lines of a report, for output in another language. A
+ * missing label keeps its English default. Status notes, confidence levels and
+ * the `[advisory]` suffix are not covered.
+ */
+export interface ReportLabelsInput {
+  /** Defaults to `'Next steps:'`. */
+  nextSteps?: string
+  /** Defaults to `'Top issue rules:'`. */
+  topIssues?: string
+  /** `{count}` is replaced by the number. Defaults to `'... {count} more finding(s)'`. */
+  moreFindings?: string
+  /**
+   * `{count}` is replaced by the number. Defaults to
+   * `'... {count} finding(s) not included in the report data'`.
+   */
+  omittedFindings?: string
+  /** Defaults to `'Remedy:'`. */
+  remedy?: string
+}
+
 /** Versioned plain-object contract consumed by the native binding. */
 export interface ReportInput {
   schemaVersion?: 1
@@ -129,6 +150,8 @@ export interface ReportInput {
    * `'use --details to view all'`.
    */
   detailsHint?: string | false
+  /** Replaces the fixed English headings and lines. */
+  labels?: ReportLabelsInput
   detailLevel?: DetailLevel
   /** Findings shown per group at the compact level. Integer from 0 to 4294967295; defaults to 3. */
   maxCompactSamples?: number

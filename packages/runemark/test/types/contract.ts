@@ -146,6 +146,7 @@ const reportInput: ReportInput = {
   scopeNotes: [scopeNote],
   vocabulary,
   topIssuesThreshold: 20,
+  labels: { nextSteps: 'Weiter:', moreFindings: '... {count} weitere' },
   detailLevel,
   maxCompactSamples: 3,
 }

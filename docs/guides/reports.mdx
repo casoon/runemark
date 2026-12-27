@@ -18,6 +18,7 @@ order: 2
 | Compact samples per group | `report.max_compact_samples = 5` | `maxCompactSamples` |
 | Top issue rules threshold | `report.top_issues_threshold = Some(50)` | `topIssuesThreshold` |
 | Overflow hint | `Report::with_details_hint(Some(hint))` | `detailsHint` |
+| Labels in another language | `Report::with_labels(ReportLabels)` | `labels` |
 
 Verdicts: `passed`, `warning`, `failed`, `action-required`, `skipped`, `info`.
 
@@ -135,6 +136,38 @@ use runemark::{Report, Verdict};
 let mut report = Report::new("Site audit", Verdict::Warning);
 report.top_issues_threshold = None;
 ```
+
+## Labels in another language
+
+A few headings and lines come from runemark, not from your data. `ReportLabels` replaces them; a
+label you do not set keeps its English default.
+
+| Rust | Node | Default |
+| --- | --- | --- |
+| `with_next_steps` | `nextSteps` | `Next steps:` |
+| `with_top_issues` | `topIssues` | `Top issue rules:` |
+| `with_more_findings` | `moreFindings` | `... {count} more finding(s)` |
+| `with_omitted_findings` | `omittedFindings` | `... {count} finding(s) not included in the report data` |
+| `with_remedy` | `remedy` | `Remedy:` |
+
+`{count}` stands for the number. The details hint follows `more_findings` and is set separately.
+
+```rust
+use runemark::{Report, ReportLabels, Verdict};
+
+let report = Report::new("Prüfbericht", Verdict::Warning)
+    .with_details_hint(Some("alle mit --details".to_string()))
+    .with_labels(
+        ReportLabels::new()
+            .with_next_steps("Nächste Schritte:")
+            .with_more_findings("... {count} weitere Befunde"),
+    );
+```
+
+In Node: `labels: { nextSteps: 'Nächste Schritte:', moreFindings: '... {count} weitere Befunde' }`.
+
+Status notes such as `Baseline: main`, confidence levels and the `[advisory]` suffix are not covered
+and stay English.
 
 ## Notes, badges and confidence
 

@@ -99,6 +99,15 @@ pub struct JsVocabulary {
 }
 
 #[napi(object)]
+pub struct JsReportLabels {
+    pub next_steps: Option<String>,
+    pub top_issues: Option<String>,
+    pub more_findings: Option<String>,
+    pub omitted_findings: Option<String>,
+    pub remedy: Option<String>,
+}
+
+#[napi(object)]
 pub struct JsReportInput {
     pub schema_version: Option<f64>,
     pub title: String,
@@ -113,6 +122,8 @@ pub struct JsReportInput {
     /// A string replaces the hint after the compact "more findings" line,
     /// `false` drops it.
     pub details_hint: Option<Either<String, bool>>,
+    /// Replaces the fixed English headings and lines; a missing label keeps its default.
+    pub labels: Option<JsReportLabels>,
     pub detail_level: Option<String>,
     pub max_compact_samples: Option<f64>,
 }
@@ -644,6 +655,20 @@ fn report_from_input(input: JsReportInput) -> Result<Report> {
             ));
         }
     }
+    if let Some(input) = input.labels {
+        let labels = &mut report.labels;
+        for (label, text) in [
+            (&mut labels.next_steps, input.next_steps),
+            (&mut labels.top_issues, input.top_issues),
+            (&mut labels.more_findings, input.more_findings),
+            (&mut labels.omitted_findings, input.omitted_findings),
+            (&mut labels.remedy, input.remedy),
+        ] {
+            if let Some(text) = text {
+                *label = text;
+            }
+        }
+    }
     Ok(report)
 }
 
@@ -1024,6 +1049,7 @@ mod tests {
             vocabulary: None,
             top_issues_threshold: None,
             details_hint: None,
+            labels: None,
             detail_level: None,
             max_compact_samples: None,
         })
@@ -1083,6 +1109,7 @@ mod tests {
             ]),
             top_issues_threshold: Some(Either::A(7.0)),
             details_hint: Some(Either::A("use --verbose".into())),
+            labels: None,
             detail_level: Some("detailed".into()),
             max_compact_samples: Some(5.0),
         })
@@ -1112,6 +1139,7 @@ mod tests {
             vocabulary: None,
             top_issues_threshold: None,
             details_hint,
+            labels: None,
             detail_level: None,
             max_compact_samples: None,
         };
@@ -1148,6 +1176,7 @@ mod tests {
             vocabulary: None,
             top_issues_threshold: None,
             details_hint: None,
+            labels: None,
             detail_level: None,
             max_compact_samples: None,
         };
@@ -1205,6 +1234,7 @@ mod tests {
             vocabulary: None,
             top_issues_threshold: None,
             details_hint: None,
+            labels: None,
             detail_level: None,
             max_compact_samples: None,
         })
