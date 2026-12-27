@@ -7,6 +7,8 @@ Earlier minor releases could change existing behaviour, and such entries are mar
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
 ### Added
 
 - **Reports:** `Report::with_labels` (`labels` in Node) sets the headings and lines a report prints by
