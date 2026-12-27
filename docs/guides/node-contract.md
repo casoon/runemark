@@ -54,6 +54,7 @@ consumer needs to render a report, not parity for its own sake.
 | `Vocabulary`, `Report::add_vocabulary` | `vocabulary`, a tagged union on `kind` | Supported |
 | `Report::top_issues_threshold` | `topIssuesThreshold` (`false` turns the summary off) | Supported |
 | `Report::with_details_hint`, `details_hint` | `detailsHint` (a string replaces the hint, `false` drops it) | Supported |
+| `ReportLabels`, `Report::with_labels` | `labels` (`ReportLabelsInput`: `nextSteps`, `topIssues`, `moreFindings`, `omittedFindings`, `remedy`) | Supported |
 | `ErrorBlock` | `renderError`, `ErrorBlockInput` | Supported |
 | `SourceExcerpt`, `ErrorBlock::with_source` | `ErrorBlockInput.source` (`SourceExcerptInput`: `line`, `text`, `column`, `length`, `note`) | Supported |
 | `ErrorBlock::render_with_options` | `renderError` with `width` | Supported |
@@ -82,7 +83,7 @@ Nothing is marked planned. Open an issue if you need one of the unsupported item
 
 `ReportInput` carries `schemaVersion`. Version `1` is the only accepted shape. New optional fields
 may be added without a new schema version — `MetricInput.verdict` arrived that way in 0.8.1, and
-`scopeNotes`, `vocabulary` and `topIssuesThreshold` after it.
+`scopeNotes`, `vocabulary`, `topIssuesThreshold` and `labels` after it.
 Renaming, changing the meaning of, or removing a field requires a new schema version and a new
 major package version.
 

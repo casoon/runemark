@@ -37,7 +37,7 @@ pub use location::{Location, format_osc8};
 pub use progress::{PlainProgress, ProgressMode, ProgressSink, SilentProgress, TerminalProgress};
 pub use report::{
     AnnotationOptions, Badge, Confidence, DetailLevel, Finding, FindingGroup, Metric, NextStep,
-    RenderOptions, Report, ScopeNote, Trend, Vocabulary,
+    RenderOptions, Report, ReportLabels, ScopeNote, Trend, Vocabulary,
 };
 pub use select::{Group, Hint, Item, Layout, Menu, Outcome, Picked, SelectMode};
 pub use source_excerpt::SourceExcerpt;

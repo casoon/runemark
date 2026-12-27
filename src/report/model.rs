@@ -365,6 +365,79 @@ pub enum Vocabulary {
     Truncated(usize),
 }
 
+/// The fixed words a report prints around the caller's content, for a tool that
+/// does not speak English. The defaults are the English texts.
+///
+/// `more_findings` and `omitted_findings` carry the number at `{count}`; a text
+/// without the placeholder is printed as given. Status notes, confidence levels
+/// and the `[advisory]` suffix are not covered and stay English.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ReportLabels {
+    /// Heading above the next steps (`Next steps:`).
+    pub next_steps: String,
+    /// Heading above the most frequent rule IDs (`Top issue rules:`).
+    pub top_issues: String,
+    /// Compact-mode overflow line, ahead of the details hint
+    /// (`... {count} more finding(s)`).
+    pub more_findings: String,
+    /// Detailed-mode line for findings the report data does not hold
+    /// (`... {count} finding(s) not included in the report data`).
+    pub omitted_findings: String,
+    /// Word ahead of a remedy in detailed mode (`Remedy:`).
+    pub remedy: String,
+}
+
+impl Default for ReportLabels {
+    fn default() -> Self {
+        Self {
+            next_steps: "Next steps:".to_string(),
+            top_issues: "Top issue rules:".to_string(),
+            more_findings: "... {count} more finding(s)".to_string(),
+            omitted_findings: "... {count} finding(s) not included in the report data".to_string(),
+            remedy: "Remedy:".to_string(),
+        }
+    }
+}
+
+impl ReportLabels {
+    /// The English default labels.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets the heading above the next steps.
+    pub fn with_next_steps(mut self, label: impl Into<String>) -> Self {
+        self.next_steps = label.into();
+        self
+    }
+
+    /// Sets the heading above the most frequent rule IDs.
+    pub fn with_top_issues(mut self, label: impl Into<String>) -> Self {
+        self.top_issues = label.into();
+        self
+    }
+
+    /// Sets the compact-mode overflow line; `{count}` is replaced by the number.
+    pub fn with_more_findings(mut self, label: impl Into<String>) -> Self {
+        self.more_findings = label.into();
+        self
+    }
+
+    /// Sets the detailed-mode line for findings the report data does not hold;
+    /// `{count}` is replaced by the number.
+    pub fn with_omitted_findings(mut self, label: impl Into<String>) -> Self {
+        self.omitted_findings = label.into();
+        self
+    }
+
+    /// Sets the word ahead of a remedy in detailed mode.
+    pub fn with_remedy(mut self, label: impl Into<String>) -> Self {
+        self.remedy = label.into();
+        self
+    }
+}
+
 /// A complete decision-oriented report model.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -393,6 +466,8 @@ pub struct Report {
     pub top_issues_threshold: Option<usize>,
     /// Text in parentheses after a compact-mode overflow message; `None` omits it.
     pub details_hint: Option<String>,
+    /// The fixed headings and lines of the report, English by default.
+    pub labels: ReportLabels,
 }
 
 impl Report {
@@ -413,6 +488,7 @@ impl Report {
             max_compact_samples: 3,
             top_issues_threshold: Some(20),
             details_hint: Some("use --details to view all".to_string()),
+            labels: ReportLabels::default(),
         }
     }
 
@@ -427,6 +503,12 @@ impl Report {
     /// The default is `use --details to view all`. `None` drops the parenthetical.
     pub fn with_details_hint(mut self, hint: Option<String>) -> Self {
         self.details_hint = hint;
+        self
+    }
+
+    /// Replaces the fixed headings and lines, for output in another language.
+    pub fn with_labels(mut self, labels: ReportLabels) -> Self {
+        self.labels = labels;
         self
     }
 
