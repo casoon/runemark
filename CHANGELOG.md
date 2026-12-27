@@ -7,6 +7,13 @@ Earlier minor releases could change existing behaviour, and such entries are mar
 
 ## [Unreleased]
 
+### Added
+
+- **Reports:** `Report::with_labels` (`labels` in Node) sets the headings and lines a report prints by
+  itself, such as "Next steps:" and "... N more finding(s)", for output in another language. The
+  English defaults are unchanged.
+  Details: [Labels in another language](https://casoon.github.io/runemark/docs/guides/reports/#labels-in-another-language).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.30.4).

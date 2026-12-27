@@ -139,7 +139,7 @@ impl Report {
             return Ok(());
         }
 
-        write_toned_line("  ", console, Tone::Title, "Top issue rules:", writer)?;
+        write_toned_line("  ", console, Tone::Title, &self.labels.top_issues, writer)?;
         let mut sorted: Vec<(&str, usize)> = counts.into_iter().collect();
         sorted.sort_by_key(|(rule, count)| (std::cmp::Reverse(*count), *rule));
         for (rule, count) in sorted.into_iter().take(5) {
@@ -200,20 +200,21 @@ impl Report {
         };
 
         for f in group.findings.iter().take(sample_limit) {
-            write_finding(f, console, self.detail_level, options.width(), writer)?;
+            write_finding(f, console, self, options.width(), writer)?;
         }
 
         let rendered_finding_count = group.findings.len().min(sample_limit);
         if total_count > rendered_finding_count {
             let remaining = total_count - rendered_finding_count;
             let message = match self.detail_level {
-                DetailLevel::Compact => match &self.details_hint {
-                    Some(hint) => format!("... {remaining} more finding(s) ({hint})"),
-                    None => format!("... {remaining} more finding(s)"),
-                },
-                DetailLevel::Detailed => {
-                    format!("... {remaining} finding(s) not included in the report data")
+                DetailLevel::Compact => {
+                    let text = with_count(&self.labels.more_findings, remaining);
+                    match &self.details_hint {
+                        Some(hint) => format!("{text} ({hint})"),
+                        None => text,
+                    }
                 }
+                DetailLevel::Detailed => with_count(&self.labels.omitted_findings, remaining),
             };
             write_toned_line("  ", console, Tone::Muted, message, writer)?;
         }
@@ -231,7 +232,7 @@ impl Report {
             return Ok(());
         }
 
-        console.write_paint(Tone::Title, "Next steps:", writer)?;
+        console.write_paint(Tone::Title, &self.labels.next_steps, writer)?;
         writeln!(writer)?;
         let bullet = match console.symbol_theme() {
             SymbolTheme::Unicode => "•",
@@ -251,6 +252,11 @@ impl Report {
     }
 }
 
+/// Puts the number into a label at `{count}`.
+fn with_count(label: &str, count: usize) -> String {
+    label.replace("{count}", &count.to_string())
+}
+
 /// Hanging indent for wrapped finding lines.
 const CONTINUATION: &str = "    ";
 
@@ -259,7 +265,7 @@ const CONTINUATION: &str = "    ";
 fn write_finding(
     f: &Finding,
     console: Console,
-    detail_level: DetailLevel,
+    report: &Report,
     width: Option<usize>,
     writer: &mut (impl Write + ?Sized),
 ) -> std::io::Result<()> {
@@ -304,13 +310,13 @@ fn write_finding(
     }
     writeln!(writer)?;
 
-    if detail_level == DetailLevel::Detailed {
+    if report.detail_level == DetailLevel::Detailed {
         if let Some(ref rem) = f.remedy {
             write_toned_line(
                 "    ",
                 console,
                 Tone::Muted,
-                format!("Remedy: {rem}"),
+                format!("{} {rem}", report.labels.remedy),
                 writer,
             )?;
         }
@@ -433,6 +439,7 @@ fn display_width(text: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use super::super::model::{NextStep, ReportLabels};
     use super::*;
     use crate::SymbolTheme;
 
@@ -478,6 +485,55 @@ mod tests {
         let report =
             Report::new("t", Verdict::Info).with_details_hint(Some("use --verbose".into()));
         assert!(overflowing(report).contains("... 1 more finding(s) (use --verbose)\n"));
+    }
+
+    fn german() -> ReportLabels {
+        ReportLabels::new()
+            .with_next_steps("Nächste Schritte:")
+            .with_top_issues("Häufigste Regeln:")
+            .with_more_findings("... {count} weitere Befunde")
+            .with_omitted_findings("... {count} Befunde fehlen in den Daten")
+            .with_remedy("Abhilfe:")
+    }
+
+    #[test]
+    fn custom_labels_replace_every_covered_text() {
+        let mut report = Report::new("t", Verdict::Info)
+            .with_labels(german())
+            .with_details_hint(Some("mit --details".into()))
+            .add_group(
+                FindingGroup::new("g")
+                    .add_finding(
+                        Finding::new(Tone::Warning, "eins")
+                            .with_rule_id("r/1")
+                            .with_remedy("beheben"),
+                    )
+                    .with_total_count(4),
+            )
+            .add_next_step(NextStep::new("weiter"));
+        report.top_issues_threshold = Some(1);
+
+        let compact = report.render(plain());
+        assert!(compact.contains("  Häufigste Regeln:\n"));
+        assert!(compact.contains("  ... 3 weitere Befunde (mit --details)\n"));
+        assert!(compact.contains("\nNächste Schritte:\n"));
+
+        let detailed = report
+            .with_detail_level(DetailLevel::Detailed)
+            .render(plain());
+        assert!(detailed.contains("    Abhilfe: beheben\n"));
+        assert!(detailed.contains("  ... 3 Befunde fehlen in den Daten\n"));
+        for english in ["Next steps", "Top issue", "finding(s)", "Remedy"] {
+            assert!(!compact.contains(english) && !detailed.contains(english));
+        }
+    }
+
+    #[test]
+    fn a_count_label_without_the_placeholder_is_printed_as_given() {
+        let report = Report::new("t", Verdict::Info)
+            .with_details_hint(None)
+            .with_labels(ReportLabels::new().with_more_findings("... und weitere"));
+        assert!(overflowing(report).contains("  ... und weitere\n"));
     }
 
     #[test]

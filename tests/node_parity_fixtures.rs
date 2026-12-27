@@ -19,8 +19,8 @@ use std::path::PathBuf;
 use runemark::{
     Align, AnnotationOptions, Badge, Cell, ColorMode, Column, Confidence, Console, DetailLevel,
     DiffBlock, ErrorBlock, FileAction, FileChange, Finding, FindingGroup, KeyValues, Location,
-    Metric, NextStep, RenderOptions, Report, ScopeNote, SourceExcerpt, SymbolTheme, Table, Tone,
-    Trend, Verdict, Vocabulary,
+    Metric, NextStep, RenderOptions, Report, ReportLabels, ScopeNote, SourceExcerpt, SymbolTheme,
+    Table, Tone, Trend, Verdict, Vocabulary,
 };
 
 /// Just enough JSON to write the fixtures without a dependency.
@@ -477,6 +477,61 @@ fn cases() -> Vec<Case> {
             report,
             PLAIN,
         ));
+    }
+
+    // Labels in another language, at both detail levels; the total exceeds the findings given.
+    for (name, level, level_name) in [
+        ("report-labels-compact", DetailLevel::Compact, "compact"),
+        ("report-labels-detailed", DetailLevel::Detailed, "detailed"),
+    ] {
+        let (group, findings) = five_findings();
+        let mut report = Report::new("T", Verdict::Warning)
+            .with_detail_level(level)
+            .add_group(group.with_total_count(12))
+            .add_next_step(NextStep::new("Weiter"))
+            .with_labels(
+                ReportLabels::new()
+                    .with_next_steps("Nächste Schritte:")
+                    .with_top_issues("Häufigste Regeln:")
+                    .with_more_findings("... {count} weitere Befunde")
+                    .with_omitted_findings("... {count} Befunde fehlen in den Daten")
+                    .with_remedy("Abhilfe:"),
+            );
+        report.top_issues_threshold = Some(1);
+        let input = base(
+            "T",
+            "warning",
+            vec![
+                ("detailLevel", s(level_name)),
+                ("topIssuesThreshold", Json::Num(1)),
+                (
+                    "groups",
+                    Json::Arr(vec![group_json(
+                        "G",
+                        vec![("totalCount", Json::Num(12))],
+                        findings,
+                    )]),
+                ),
+                (
+                    "nextSteps",
+                    Json::Arr(vec![obj(vec![("text", s("Weiter"))])]),
+                ),
+                (
+                    "labels",
+                    obj(vec![
+                        ("nextSteps", s("Nächste Schritte:")),
+                        ("topIssues", s("Häufigste Regeln:")),
+                        ("moreFindings", s("... {count} weitere Befunde")),
+                        (
+                            "omittedFindings",
+                            s("... {count} Befunde fehlen in den Daten"),
+                        ),
+                        ("remedy", s("Abhilfe:")),
+                    ]),
+                ),
+            ],
+        );
+        cases.push(report_case(name, input, report, PLAIN));
     }
 
     // A larger total than the findings given, an advisory group and a sample bound.

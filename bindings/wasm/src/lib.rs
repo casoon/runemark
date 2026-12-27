@@ -158,8 +158,19 @@ struct ReportInput {
     vocabulary: Option<Vec<VocabularyInput>>,
     top_issues_threshold: Option<Value>,
     details_hint: Option<Value>,
+    labels: Option<LabelsInput>,
     detail_level: Option<String>,
     max_compact_samples: Option<u32>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LabelsInput {
+    next_steps: Option<String>,
+    top_issues: Option<String>,
+    more_findings: Option<String>,
+    omitted_findings: Option<String>,
+    remedy: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -293,6 +304,20 @@ fn report_from(input: ReportInput) -> Result<Report, String> {
             return Err(format!(
                 "invalid detailsHint: {other}; expected a string or false"
             ));
+        }
+    }
+    if let Some(input) = input.labels {
+        let labels = &mut report.labels;
+        for (label, text) in [
+            (&mut labels.next_steps, input.next_steps),
+            (&mut labels.top_issues, input.top_issues),
+            (&mut labels.more_findings, input.more_findings),
+            (&mut labels.omitted_findings, input.omitted_findings),
+            (&mut labels.remedy, input.remedy),
+        ] {
+            if let Some(text) = text {
+                *label = text;
+            }
         }
     }
     Ok(report)
